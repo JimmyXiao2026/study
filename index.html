@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study · 学习工具</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --line:#262b36;
+    --text:#e8eaf0; --muted:#8b93a7; --accent:#6ea8fe;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --card:#fff; --line:#e3e6ef; --text:#1b1f2a; --muted:#6a7286; --accent:#2f6fed; }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+    font:16px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex; justify-content:center; padding:56px 20px 72px;
+  }
+  main{width:100%; max-width:760px}
+  h1{margin:0 0 6px; font-size:28px; letter-spacing:.5px}
+  .sub{color:var(--muted); margin:0 0 36px; font-size:15px}
+  h2{font-size:13px; letter-spacing:2px; color:var(--muted); font-weight:600; margin:0 0 14px}
+  .list{display:grid; gap:12px; margin:0 0 40px; padding:0; list-style:none}
+  .item{
+    display:flex; align-items:center; gap:16px; padding:18px 20px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    text-decoration:none; color:inherit; transition:.18s ease;
+  }
+  .item:hover{border-color:var(--accent); transform:translateY(-2px)}
+  .tag{
+    flex:none; width:44px; height:44px; border-radius:12px; display:grid; place-items:center;
+    background:rgba(110,168,254,.14); color:var(--accent); font-weight:700; font-size:15px;
+  }
+  .txt strong{display:block; font-size:16px; font-weight:600}
+  .txt span{color:var(--muted); font-size:13px}
+  footer{margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
+  footer a{color:var(--accent); text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Study · 学习工具</h1>
+  <p class="sub">把课堂上需要动态演示的知识点做成可直接打开的页面，随开随用。</p>
+
+  <h2>数学</h2>
+  <ul class="list">
+    <li>
+      <a class="item" href="./maths/二次函数.html">
+        <div class="tag">函</div>
+        <div class="txt">
+          <strong>二次函数</strong>
+          <span>参数调节 · 图像变化 · 顶点与对称轴</span>
+        </div>
+      </a>
+    </li>
+  </ul>
+
+  <h2>资料</h2>
+  <ul class="list">
+    <li>
+      <a class="item" href="https://github.com/JimmyXiao2026/study/tree/librarys">
+        <div class="tag">库</div>
+        <div class="txt">
+          <strong>资料库（librarys 分支）</strong>
+          <span>页面引用的字体、图片、数据与脚本</span>
+        </div>
+      </a>
+    </li>
+  </ul>
+
+  <footer>
+    仓库说明与分支介绍：<a href="https://github.com/JimmyXiao2026/study">github.com/JimmyXiao2026/study</a>
+  </footer>
+</main>
+</body>
+</html>
