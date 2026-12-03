@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>二次函数 · 图像与参数</title>
+<style>
+  :root{
+    --bg:#090d12;
+    --card1:#121a24; --card2:#0e151d;
+    --panelA:#0f151d; --panelB:#121a24;
+    --line:#1c2733;
+    --text:#e8eff7;
+    --dim:#8496a8;
+    --accent:#5aa8ff;
+    --track:#1b2634;
+    --thumb-bg:#eaf4ff;
+    --thumb-line:#4f9fe8;
+    --thumb-ring:rgba(90,168,255,.14);
+    --thumb-shadow:rgba(0,0,0,.5);
+    --pill1:#2f7fc9; --pill2:#1b4e86;
+    --pill-shadow:rgba(58,143,216,.55);
+    --pill-inner:rgba(255,255,255,.18);
+    --on-text:#ffffff;
+    --tag-fg:#8fc2f5; --tag-bg:rgba(90,168,255,.10); --tag-line:rgba(90,168,255,.20);
+    --chart-bg:#0b1119;
+    --chip-fg:#7f92a5; --chip-bg:rgba(255,255,255,.025); --chip-line:rgba(255,255,255,.045);
+    --chip-on-fg:#e9f2fb; --chip-on-bg:rgba(255,255,255,.07); --chip-on-line:rgba(130,180,230,.35);
+    --val-fg:#9fc3e8; --val-bg:rgba(255,255,255,.045);
+    --sym-fg:#b8d1e8;
+    --hint-fg:#5d6f81;
+    --btn-fg:#aac5dd; --btn-bg:rgba(18,28,40,.78); --btn-line:rgba(120,160,200,.22); --btn-hover:#dcb06a;
+    --symx:#ffb84d; --symy:#7ee787; --symo:#c792ea;
+    --shadow:rgba(0,0,0,.55);
+  }
+  /* 亮色（默认回退） */
+  [data-theme="light"]{
+    --bg:#e9eff6;
+    --card1:#ffffff; --card2:#f7fafd;
+    --panelA:#ffffff; --panelB:#f6f9fd;
+    --line:#dde6f0;
+    --text:#16222f;
+    --dim:#6d7f8f;
+    --accent:#2f7fd6;
+    --track:#dbe4ee;
+    --thumb-bg:#ffffff;
+    --thumb-line:#2f7fd6;
+    --thumb-ring:rgba(47,127,214,.18);
+    --thumb-shadow:rgba(30,60,100,.22);
+    --pill1:#3d8ede; --pill2:#2a6cb4;
+    --pill-shadow:rgba(47,127,214,.35);
+    --pill-inner:rgba(255,255,255,.35);
+    --on-text:#ffffff;
+    --tag-fg:#2a6cb4; --tag-bg:rgba(47,127,214,.10); --tag-line:rgba(47,127,214,.22);
+    --chart-bg:#fbfdff;
+    --chip-fg:#7d8f9e; --chip-bg:#f4f8fc; --chip-line:rgba(30,60,100,.10);
+    --chip-on-fg:#173853; --chip-on-bg:#e8f1fb; --chip-on-line:rgba(47,127,214,.45);
+    --val-fg:#2b5f8a; --val-bg:rgba(20,55,95,.07);
+    --sym-fg:#38536b;
+    --hint-fg:#9aa8b5;
+    --btn-fg:#4a6b87; --btn-bg:rgba(255,255,255,.85); --btn-line:rgba(30,60,100,.16); --btn-hover:#b87400;
+    --symx:#e58400; --symy:#189d5c; --symo:#7b52c9;
+    --shadow:rgba(30,60,100,.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none;
+  }
+
+  .app{
+    height:100%;
+    display:grid;
+    gap:10px;
+    padding-left:calc(12px + env(safe-area-inset-left));
+    padding-right:calc(12px + env(safe-area-inset-right));
+    padding-top:calc(12px + env(safe-area-inset-top));
+    padding-bottom:calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* 竖屏：图像在上，参数在下 */
+  @media (orientation:portrait){
+    .app{
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto auto auto;
+      grid-template-areas:"expr" "chart" "seg" "opts" "params";
+    }
+  }
+  /* 横屏：参数在左，图像在右 */
+  @media (orientation:landscape){
+    .app{
+      grid-template-columns:minmax(280px,33%) minmax(0,1fr);
+      grid-template-rows:auto auto auto minmax(0,1fr);
+      grid-template-areas:"expr chart" "seg chart" "opts chart" "params chart";
+    }
+  }
+
+  .card{
+    background:linear-gradient(180deg,var(--card1),var(--card2));
+    border-radius:16px;
+    box-shadow:inset 0 0 0 1px var(--line), 0 14px 34px -22px var(--shadow);
+  }
+
+  /* ---------- 解析式 ---------- */
+  .expr{
+    grid-area:expr;
+    position:relative;
+    display:flex;align-items:flex-start;gap:14px;
+    padding:12px 58px 12px 16px;
+    min-width:0;
+    overflow:hidden;
+  }
+  .tag{
+    flex:none;
+    margin-top:3px;
+    font-size:11px;letter-spacing:.12em;
+    color:var(--tag-fg);
+    padding:3px 8px;border-radius:7px;
+    background:var(--tag-bg);
+    box-shadow:inset 0 0 0 1px var(--tag-line);
+  }
+  .eq{
+    font-family:"Cambria Math","Latin Modern Math",Georgia,"Times New Roman",serif;
+    font-size:clamp(17px,4vmin,26px);
+    line-height:1.35;
+    word-break:break-word;
+    display:flex;flex-direction:column;
+    gap:5px;
+    min-width:0;
+  }
+  .eq i{font-style:italic;}
+  .eqmain{display:block;}
+  .eqsym{
+    display:flex;align-items:center;gap:6px;
+    font-size:.64em;line-height:1.35;
+    color:var(--dim);
+    min-width:0;
+  }
+  .eqdot{flex:none;width:7px;height:7px;border-radius:50%;}
+  .eqsym[data-k="x"] .eqdot{background:var(--symx);}
+  .eqsym[data-k="y"] .eqdot{background:var(--symy);}
+  .eqsym[data-k="o"] .eqdot{background:var(--symo);}
+  .eqtag{flex:none;}
+  .eqbody{color:var(--text);}
+
+  /* ---------- 图像 ---------- */
+  .chart{
+    grid-area:chart;
+    position:relative;
+    min-width:0;min-height:0;
+    overflow:hidden;
+    background:var(--chart-bg);
+    cursor:grab;
+    touch-action:none;
+  }
+  .chart.grabbing{cursor:grabbing;}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+  .reset{
+    position:absolute;right:10px;top:10px;z-index:3;
+    border:0;border-radius:9px;
+    padding:6px 11px;
+    font-family:inherit;font-size:12px;letter-spacing:.04em;
+    color:var(--btn-fg);
+    background:var(--btn-bg);
+    box-shadow:inset 0 0 0 1px var(--btn-line);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    cursor:pointer;opacity:.75;
+    transition:opacity .2s,color .2s;
+  }
+  .reset:hover{opacity:1;color:var(--btn-hover);}
+
+  /* ---------- 三块滑动切换 ---------- */
+  .seg{
+    grid-area:seg;
+    position:relative;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    height:52px;padding:4px;
+    border-radius:14px;
+    background:linear-gradient(180deg,var(--panelA),var(--panelB));
+    box-shadow:inset 0 0 0 1px var(--line);
+    flex:none;
+  }
+  .pill{
+    position:absolute;top:4px;left:4px;
+    width:calc((100% - 8px)/3);
+    height:calc(100% - 8px);
+    border-radius:10px;
+    background:linear-gradient(180deg,var(--pill1),var(--pill2));
+    box-shadow:0 8px 18px -10px var(--pill-shadow), inset 0 1px 0 var(--pill-inner);
+    transition:transform .34s cubic-bezier(.34,.86,.38,1);
+    will-change:transform;
+  }
+  .seg button{
+    position:relative;z-index:2;
+    border:0;background:transparent;border-radius:10px;
+    color:var(--dim);
+    font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.04em;
+    cursor:pointer;
+    transition:color .24s;
+  }
+  .seg button.on{color:var(--on-text);}
+
+  /* ---------- 对称图像勾选 ---------- */
+  .opts{
+    grid-area:opts;
+    display:flex;gap:7px;
+    padding:7px 8px;
+    border-radius:14px;
+    background:linear-gradient(180deg,var(--panelA),var(--panelB));
+    box-shadow:inset 0 0 0 1px var(--line);
+    min-width:0;
+  }
+  .chip{
+    flex:1 1 0;min-width:0;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    border:0;border-radius:10px;padding:8px 3px;
+    font-family:inherit;font-size:12.5px;color:var(--chip-fg);
+    background:var(--chip-bg);
+    box-shadow:inset 0 0 0 1px var(--chip-line);
+    cursor:pointer;white-space:nowrap;
+    transition:color .2s,background .2s,box-shadow .2s;
+  }
+  .chip i{font-style:italic;}
+  .chip .dot{
+    flex:none;width:8px;height:8px;border-radius:50%;
+    opacity:.4;transition:opacity .2s,box-shadow .2s;
+  }
+  .chip[data-k="x"] .dot{background:var(--symx);}
+  .chip[data-k="y"] .dot{background:var(--symy);}
+  .chip[data-k="o"] .dot{background:var(--symo);}
+  .chip.on{
+    color:var(--chip-on-fg);
+    background:var(--chip-on-bg);
+    box-shadow:inset 0 0 0 1px var(--chip-on-line);
+  }
+  .chip.on .dot{opacity:1;box-shadow:0 0 0 2px var(--chip-on-line);}
+
+  /* ---------- 参数滑块 ---------- */
+  .params{
+    grid-area:params;
+    min-height:0;
+    display:flex;flex-direction:column;gap:8px;
+    overflow-y:auto;
+    padding:2px;
+    scrollbar-width:thin;
+  }
+  .prow{
+    flex:none;
+    padding:10px 14px 4px;
+    border-radius:13px;
+    background:linear-gradient(180deg,var(--card1),var(--card2));
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  .prow.dis{opacity:.5;}
+  .phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:1px;}
+  .sym{
+    font-family:"Cambria Math","Latin Modern Math",Georgia,serif;
+    font-style:italic;font-size:16px;color:var(--sym-fg);
+  }
+  .pval{
+    font-family:ui-monospace,"SF Mono",Consolas,monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:13px;color:var(--val-fg);
+    background:var(--val-bg);
+    padding:2px 9px;border-radius:7px;
+    min-width:56px;text-align:right;
+  }
+  .pnote{
+    font-size:11.5px;line-height:1.45;color:var(--dim);
+    padding:2px 0 10px;
+  }
+  .hint{flex:none;text-align:center;font-size:11.5px;color:var(--hint-fg);padding:2px 0 4px;}
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    display:block;width:100%;height:26px;margin:4px 0 0;
+    background:transparent;cursor:pointer;
+    --fill:50%;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:6px;border-radius:99px;
+    background:linear-gradient(90deg,
+      var(--accent) 0%,
+      var(--accent) var(--fill),
+      var(--track) var(--fill),
+      var(--track) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:20px;height:20px;margin-top:-7px;border-radius:50%;
+    background:var(--thumb-bg);
+    border:2px solid var(--thumb-line);
+    box-shadow:0 0 0 3px var(--thumb-ring), 0 3px 9px var(--thumb-shadow);
+  }
+  input[type=range]::-moz-range-track{
+    height:6px;border-radius:99px;background:var(--track);
+  }
+  input[type=range]::-moz-range-progress{
+    height:6px;border-radius:99px;background:var(--accent);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px;height:18px;border-radius:50%;
+    background:var(--thumb-bg);border:2px solid var(--thumb-line);
+  }
+  input[type=range]:focus{outline:none;}
+
+  /* ---------- 深浅色切换 ---------- */
+  .themebtn{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    flex:none;
+    width:34px;height:34px;padding:0;border:0;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;line-height:1;
+    color:var(--btn-fg);background:var(--btn-bg);
+    box-shadow:inset 0 0 0 1px var(--btn-line);
+    cursor:pointer;transition:color .2s,background .2s;
+  }
+  .themebtn:hover{color:var(--btn-hover);}
+
+  @media (orientation:landscape){
+    .expr{flex-direction:column;align-items:flex-start;gap:8px;}
+    .params{gap:6px;}
+    .prow{padding:8px 12px 3px;}
+  }
+</style>
+<script>
+  /* 尽量读取系统深/浅色设置；读不到就用亮色（白色） */
+  (function(){
+    var saved = null;
+    try { saved = localStorage.getItem('quad-theme'); } catch (e) {}
+    var t;
+    if (saved === 'light' || saved === 'dark'){
+      t = saved;
+    } else {
+      t = 'light';
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+      } catch (e) { t = 'light'; }
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="expr card">
+    <span class="tag">解析式</span>
+    <span class="eq" id="eq"></span>
+    <button class="themebtn" id="themeBtn" type="button" title="切换深色 / 浅色"><span id="themeIcon">☾</span></button>
+  </div>
+
+  <div class="chart card" id="chart">
+    <canvas id="cv"></canvas>
+    <button class="reset" id="resetBtn" type="button">复位</button>
+  </div>
+
+  <div class="seg" id="seg">
+    <div class="pill" id="pill"></div>
+    <button data-i="0" class="on">一般式</button>
+    <button data-i="1">顶点式</button>
+    <button data-i="2">两根式</button>
+  </div>
+
+  <div class="opts" id="opts">
+    <button class="chip" type="button" data-k="x" aria-pressed="false"><span class="dot"></span>关于 <i>x</i> 轴</button>
+    <button class="chip" type="button" data-k="y" aria-pressed="false"><span class="dot"></span>关于 <i>y</i> 轴</button>
+    <button class="chip" type="button" data-k="o" aria-pressed="false"><span class="dot"></span>关于原点</button>
+  </div>
+
+  <div class="params" id="params"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 状态 =================
+     所有表达式形式都只做「换元」，真实数据永远只有一组 a,b,c（a≠0）。
+     切换形式只改变侧边栏的解析式与滑块，图像完全不动。          */
+  var S = { a: 1, b: -2, c: -3 };   /* y = x² − 2x − 3 */
+  var form = 0;                      /* 0 一般式 / 1 顶点式 / 2 交点式 */
+
+  var eqEl     = document.getElementById('eq');
+  var paramsEl = document.getElementById('params');
+  var segEl    = document.getElementById('seg');
+  var pillEl   = document.getElementById('pill');
+  var chartEl  = document.querySelector('.chart');
+  var cv       = document.getElementById('cv');
+  var ctx      = cv.getContext('2d');
+
+  /* ================= 主题 ================= */
+  var PAL = {
+    dark: {
+      bg0:'#0e1721', bg1:'#090d13',
+      grid:'rgba(110,150,190,0.09)',
+      axis:'rgba(130,175,220,0.32)',
+      tick:'rgba(150,182,214,0.55)',
+      c0:'#3d8ddd', c1:'#74c6ff', glow:'rgba(90,168,255,0.5)',
+      vertex:'#ffb84d', vertexGlow:'rgba(255,184,77,0.65)', vertexTxt:'rgba(255,196,110,0.85)',
+      symline:'rgba(255,184,77,0.22)',
+      root:'#7ee7a1', rootTxt:'rgba(126,231,161,0.85)',
+      yint:'#ff8ad8', yintTxt:'rgba(255,158,224,0.85)', labelBg:'rgba(10,16,24,0.80)',
+      sx:'#ffb84d', sxg:'rgba(255,184,77,.45)',
+      sy:'#7ee787', syg:'rgba(126,231,135,.45)',
+      so:'#c792ea', sog:'rgba(199,146,234,.45)'
+    },
+    light: {
+      bg0:'#ffffff', bg1:'#eef4fa',
+      grid:'rgba(40,70,110,0.09)',
+      axis:'rgba(35,65,100,0.34)',
+      tick:'rgba(35,65,100,0.55)',
+      c0:'#1f6fd0', c1:'#3aa0f0', glow:'rgba(47,127,214,0.30)',
+      vertex:'#e08700', vertexGlow:'rgba(224,135,0,0.5)', vertexTxt:'rgba(176,104,0,0.9)',
+      symline:'rgba(224,135,0,0.25)',
+      root:'#189d5c', rootTxt:'rgba(20,120,70,0.9)',
+      yint:'#d1479f', yintTxt:'rgba(170,40,120,0.9)', labelBg:'rgba(255,255,255,0.88)',
+      sx:'#e08700', sxg:'rgba(224,135,0,.32)',
+      sy:'#189d5c', syg:'rgba(24,157,92,.30)',
+      so:'#7b52c9', sog:'rgba(123,82,201,.30)'
+    }
+  };
+  function themeName(){
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+  function applyTheme(t, save){
+    document.documentElement.setAttribute('data-theme', t);
+    var icon = document.getElementById('themeIcon');
+    if (icon) icon.textContent = (t === 'light' ? '☀' : '☾');
+    if (save){
+      try { localStorage.setItem('quad-theme', t); } catch (e) {}
+    }
+    requestRender();
+  }
+
+  /* ================= 数学 ================= */
+  var r3 = function(v){
+    var n = Math.round(v * 1000) / 1000;
+    return Object.is(n, -0) ? 0 : n;
+  };
+  var fmtAbs = function(v){
+    var n = Math.abs(r3(v));
+    if (n >= 1e6) return n.toExponential(1);
+    return String(n);
+  };
+  function vertexOf(K){
+    var K = K || S, a = K.a, b = K.b, c = K.c;
+    return { h: -b / (2 * a), k: c - b * b / (4 * a) };
+  }
+  function rootsOf(K){
+    var K = K || S, a = K.a, b = K.b, c = K.c;
+    var d = b * b - 4 * a * c;
+    /* 浮点误差：|Δ| 极小时按相切（重根）处理，绝不把重根误判成“无实根” */
+    var tol = 1e-9 * Math.max(1, Math.abs(b * b), Math.abs(4 * a * c));
+    if (d < -tol) return null;
+    if (d < 0) d = 0;
+    var sq = Math.sqrt(d);
+    var r1 = (-b - sq) / (2 * a), r2 = (-b + sq) / (2 * a);
+    return r1 <= r2 ? [r1, r2] : [r2, r1];
+  }
+  function cplxOf(){
+    var a = S.a, b = S.b, c = S.c;
+    var d = b * b - 4 * a * c;
+    return { p: -b / (2 * a), q: Math.sqrt(Math.max(-d, 0)) / (2 * Math.abs(a)) };
+  }
+
+  /* ================= 解析式文本 ================= */
+  function coefX2(v){
+    var ab = fmtAbs(v);
+    return (v < 0 ? '−' : '') + (ab === '1' ? '' : ab);
+  }
+  function eqHTML(K){
+    var K = K || S;
+    var a = r3(K.a), b = r3(K.b), c = r3(K.c);
+
+    if (form === 0){
+      var s0 = coefX2(a) + 'x<sup>2</sup>';
+      if (b !== 0) s0 += ' ' + (b > 0 ? '+' : '−') + ' ' + (fmtAbs(b) === '1' ? '' : fmtAbs(b)) + 'x';
+      if (c !== 0) s0 += ' ' + (c > 0 ? '+' : '−') + ' ' + fmtAbs(c);
+      return s0;
+    }
+
+    if (form === 1){
+      var v = vertexOf(K), h = r3(v.h), k = r3(v.k);
+      var s1 = coefX2(a);
+      if (h === 0) s1 += 'x<sup>2</sup>';
+      else s1 += '(x ' + (h > 0 ? '−' : '+') + ' ' + fmtAbs(h) + ')<sup>2</sup>';
+      if (k !== 0) s1 += ' ' + (k > 0 ? '+' : '−') + ' ' + fmtAbs(k);
+      return s1;
+    }
+
+    var r = rootsOf(K);
+    if (r){
+      var r1 = r3(r[0]), r2 = r3(r[1]);
+      if (Math.abs(r1 - r2) < 1e-9){
+        var f1 = r1 === 0 ? 'x' : '(x ' + (r1 > 0 ? '−' : '+') + ' ' + fmtAbs(r1) + ')';
+        return coefX2(a) + f1 + '<sup>2</sup>';
+      }
+      var fac = function(t){
+        return t === 0 ? 'x' : '(x ' + (t > 0 ? '−' : '+') + ' ' + fmtAbs(t) + ')';
+      };
+      return coefX2(a) + fac(r1) + fac(r2);
+    }
+
+    /* 判别式 < 0：不使用虚数，只保留符号形式 */
+    return coefX2(a) + '(<i>x</i> − <i>x</i><sub>1</sub>)(<i>x</i> − <i>x</i><sub>2</sub>)';
+  }
+  /* 某个对称变换后的系数（与原曲线共用同一形式渲染） */
+  function coefsFor(k){
+    var a = S.a, b = S.b, c = S.c;
+    if (k === 'x') return { a: -a, b: -b, c: -c };   /* 关于 x 轴 */
+    if (k === 'y') return { a: a,  b: -b, c: c  };   /* 关于 y 轴 */
+    return { a: -a, b: b, c: -c };                   /* 关于原点 */
+  }
+  var SYM_ORDER = [
+    ['x', '关于 <i>x</i> 轴'],
+    ['y', '关于 <i>y</i> 轴'],
+    ['o', '关于原点']
+  ];
+  function updateEq(){
+    var html = '<span class="eqmain"><i>y</i>&nbsp;=&nbsp;' + eqHTML(S) + '</span>';
+    for (var i = 0; i < SYM_ORDER.length; i++){
+      var k = SYM_ORDER[i][0];
+      if (!sym[k]) continue;
+      html += '<span class="eqsym" data-k="' + k + '">'
+            + '<span class="eqdot"></span>'
+            + '<span class="eqtag">' + SYM_ORDER[i][1] + '</span>'
+            + '<span class="eqbody"><i>y</i>&nbsp;=&nbsp;' + eqHTML(coefsFor(k)) + '</span>'
+            + '</span>';
+    }
+    eqEl.innerHTML = html;
+  }
+
+  /* ================= 参数定义 ================= */
+  function paramDefs(){
+    var A = { key:'a', sym:'a', value:S.a, min:-3, max:3, step:0.05 };
+
+    if (form === 0){
+      return [A,
+        { key:'b', sym:'b', value:S.b, min:-10, max:10, step:0.1 },
+        { key:'c', sym:'c', value:S.c, min:-10, max:10, step:0.1 }];
+    }
+    if (form === 1){
+      var v = vertexOf();
+      return [A,
+        { key:'h', sym:'h', value:v.h, min:-12, max:12, step:0.1 },
+        { key:'k', sym:'k', value:v.k, min:-24, max:24, step:0.1 }];
+    }
+
+    var r = rootsOf();
+    if (r){
+      return [A,
+        { key:'x1', sym:'x₁', value:r[0], min:-10, max:10, step:0.1 },
+        { key:'x2', sym:'x₂', value:r[1], min:-10, max:10, step:0.1 }];
+    }
+
+    /* 无实数根：不给虚数参数，只留 a */
+    return [A,
+      { note:'判别式 Δ = b² − 4ac < 0，图像与 x 轴没有交点，两根式不存在实数根，只能调整 a。' }];
+  }
+
+  /* ================= 参数面板 ================= */
+  var rows = [];
+  var activeKey = null;
+
+  /* 用真实状态刷新所有参数显示（不重建滑块，拖动不会被打断） */
+  function refreshRowValues(){
+    var defs = paramDefs(), map = {};
+    for (var i = 0; i < defs.length; i++){ if (defs[i].key) map[defs[i].key] = defs[i]; }
+    for (var j = 0; j < rows.length; j++){
+      var r = rows[j], d = map[r.key];
+      if (!d) continue;
+      r.val.textContent = String(r3(d.value));
+      if (r.key !== activeKey && parseFloat(r.inp.value) !== r3(d.value)){
+        r.inp.value = d.value;
+        fillStyle(r.inp);
+      }
+    }
+  }
+  function fillStyle(inp){
+    var mn = parseFloat(inp.min), mx = parseFloat(inp.max), v = parseFloat(inp.value);
+    var p = (mx - mn) === 0 ? 50 : (v - mn) / (mx - mn) * 100;
+    inp.style.setProperty('--fill', Math.max(0, Math.min(100, p)) + '%');
+  }
+  function buildParams(){
+    paramsEl.innerHTML = '';
+    rows = [];
+    var defs = paramDefs();
+
+    defs.forEach(function(d){
+      if (d.note){
+        var n = document.createElement('div');
+        n.className = 'pnote';
+        n.style.padding = '2px 6px 0';
+        n.textContent = d.note;
+        paramsEl.appendChild(n);
+        return;
+      }
+      var row = document.createElement('div');
+      row.className = 'prow' + (d.disabled ? ' dis' : '');
+
+      var head = document.createElement('div');
+      head.className = 'phead';
+      var sym = document.createElement('span');
+      sym.className = 'sym';
+      sym.textContent = d.sym;
+      var val = document.createElement('span');
+      val.className = 'pval';
+      val.textContent = d.disabled ? d.text : String(r3(d.value));
+      head.appendChild(sym); head.appendChild(val);
+      row.appendChild(head);
+
+      if (!d.disabled){
+        var inp = document.createElement('input');
+        inp.type = 'range';
+        var mn = d.min, mx = d.max;
+        if (d.value < mn) mn = Math.floor((d.value - d.step) / d.step) * d.step;
+        if (d.value > mx) mx = Math.ceil((d.value + d.step) / d.step) * d.step;
+        inp.min = mn; inp.max = mx; inp.step = d.step; inp.value = d.value;
+        fillStyle(inp);
+
+        inp.addEventListener('input', function(){
+          var v = parseFloat(inp.value);
+          activeKey = d.key;
+          var eff = applyParam(d.key, v);
+          if (eff !== v) inp.value = eff;
+          fillStyle(inp);
+          val.textContent = String(r3(eff));
+          refreshRowValues();          /* 其余参数随真实状态同步，避免显示与图像不一致 */
+          activeKey = null;
+          updateEq();
+          requestRender();
+        });
+        row.appendChild(inp);
+        rows.push({ key:d.key, inp:inp, val:val });
+      }
+      paramsEl.appendChild(row);
+    });
+
+    var hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = '拖动滑块调整参数';
+    paramsEl.appendChild(hint);
+  }
+
+  /* ================= 参数写回（始终保持 a≠0） ================= */
+  function applyParam(key, val){
+    if (key === 'a' && Math.abs(val) < 1e-9){
+      val = (S.a > 0 ? 1 : -1) * 0.05;
+    }
+
+    if (form === 0){
+      if (key === 'a') S.a = val; else S[key] = val;
+      return val;
+    }
+
+    if (form === 1){
+      var v = vertexOf();
+      if (key === 'a'){ S.a = val; S.b = -2 * S.a * v.h; S.c = S.a * v.h * v.h + v.k; }
+      else if (key === 'h'){ S.b = -2 * S.a * val; S.c = S.a * val * val + v.k; }
+      else { S.c = S.a * v.h * v.h + val; }
+      return val;
+    }
+
+    var r = rootsOf();
+    if (r){
+      if (key === 'a'){ S.a = val; S.b = -S.a * (r[0] + r[1]); S.c = S.a * r[0] * r[1]; }
+      else if (key === 'x1'){ S.b = -S.a * (val + r[1]); S.c = S.a * val * r[1]; }
+      else if (key === 'x2'){ S.b = -S.a * (r[0] + val); S.c = S.a * r[0] * val; }
+      return val;
+    }
+
+    var cp = cplxOf();
+    if (key === 'a'){
+      S.a = val;
+      S.b = -2 * S.a * cp.p;
+      S.c = S.a * (cp.p * cp.p + cp.q * cp.q);
+    }
+    return val;
+  }
+
+  /* ================= 视图 =================
+     坐标轴的位置与大小和参数完全无关，只由用户拖动 / 缩放决定。 */
+  var cw = 0, ch = 0, dpr = 1;
+  var HOME = { cx: 0, cy: 0, span: 18 };
+  var view = { cx: HOME.cx, cy: HOME.cy, span: HOME.span };
+  var rafId = 0;
+
+  function requestRender(){
+    if (rafId) return;
+    rafId = requestAnimationFrame(function(){ rafId = 0; render(); });
+  }
+
+  /* 复位：函数回到 y = x²，视图回到初始位置 */
+  function resetAll(){
+    S.a = 1; S.b = 0; S.c = 0;
+    view.cx = HOME.cx; view.cy = HOME.cy; view.span = HOME.span;
+    buildParams();
+    updateEq();
+    requestRender();
+  }
+
+  function zoomAtPoint(px, py, factor){
+    if (!cw || !ch) return;
+    var s1 = cw / view.span;
+    var wx = view.cx + (px - cw / 2) / s1;
+    var wy = view.cy - (py - ch / 2) / s1;
+    view.span = Math.min(300, Math.max(1.2, view.span * factor));
+    var s2 = cw / view.span;
+    view.cx = wx - (px - cw / 2) / s2;
+    view.cy = wy + (py - ch / 2) / s2;
+    requestRender();
+  }
+
+  function panPixels(dx, dy){
+    if (!cw) return;
+    var s = cw / view.span;
+    view.cx -= dx / s;
+    view.cy += dy / s;
+    requestRender();
+  }
+
+  function niceStep(raw){
+    var exp = Math.floor(Math.log10(raw));
+    var f = raw / Math.pow(10, exp);
+    var m = f <= 1.5 ? 1 : f <= 3.5 ? 2 : f <= 7.5 ? 5 : 10;
+    return m * Math.pow(10, exp);
+  }
+
+  /* ================= 绘制 ================= */
+  function render(){
+    if (!view || !cw || !ch) return;
+    var P = PAL[themeName()];
+    var W = cw, H = ch;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var bg = ctx.createRadialGradient(W * 0.5, H * 0.1, 0, W * 0.5, H * 0.1, Math.max(W, H) * 0.95);
+    bg.addColorStop(0, P.bg0);
+    bg.addColorStop(1, P.bg1);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var s  = W / view.span;
+    var ox = W / 2, oy = H / 2;
+    var X = function(x){ return ox + (x - view.cx) * s; };
+    var Y = function(y){ return oy - (y - view.cy) * s; };
+    var wx0 = view.cx - ox / s, wx1 = view.cx + ox / s;
+    var wy0 = view.cy - oy / s, wy1 = view.cy + oy / s;
+
+    /* 网格 */
+    var step = niceStep(68 / s);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = P.grid;
+    ctx.beginPath();
+    var gx, gy, px, py;
+    for (gx = Math.ceil(wx0 / step) * step; gx <= wx1 + 1e-9; gx += step){
+      px = Math.round(X(gx)) + 0.5;
+      ctx.moveTo(px, 0); ctx.lineTo(px, H);
+    }
+    for (gy = Math.ceil(wy0 / step) * step; gy <= wy1 + 1e-9; gy += step){
+      py = Math.round(Y(gy)) + 0.5;
+      ctx.moveTo(0, py); ctx.lineTo(W, py);
+    }
+    ctx.stroke();
+
+    /* 坐标轴 */
+    ctx.strokeStyle = P.axis;
+    ctx.beginPath();
+    if (wy0 <= 0 && wy1 >= 0){ py = Math.round(Y(0)) + 0.5; ctx.moveTo(0, py); ctx.lineTo(W, py); }
+    if (wx0 <= 0 && wx1 >= 0){ px = Math.round(X(0)) + 0.5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
+    ctx.stroke();
+
+    /* 刻度 */
+    var dp = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    var spacing = step * s;
+    if (spacing > 30){
+      ctx.font = '11px ui-monospace, Consolas, monospace';
+      ctx.fillStyle = P.tick;
+
+      var axisY = Y(0);
+      if (axisY > -24 && axisY < H + 24){
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        var ly = Math.min(H - 16, Math.max(3, axisY + 5));
+        for (gx = Math.ceil(wx0 / step) * step; gx <= wx1; gx += step){
+          if (Math.abs(gx) < step * 0.5) continue;
+          px = X(gx);
+          if (px < 12 || px > W - 12) continue;
+          ctx.fillText(gx.toFixed(dp), px, ly);
+        }
+      }
+      var axisX = X(0);
+      if (axisX > -24 && axisX < W + 24){
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        var lx = Math.min(W - 3, Math.max(26, axisX - 7));
+        for (gy = Math.ceil(wy0 / step) * step; gy <= wy1; gy += step){
+          if (Math.abs(gy) < step * 0.5) continue;
+          py = Y(gy);
+          if (py < 12 || py > H - 12) continue;
+          ctx.fillText(gy.toFixed(dp), lx, py);
+        }
+      }
+    }
+
+    /* 对称图像：先画，原图像压在最上层 */
+    var sa = S.a, sb = S.b, sc = S.c;
+    function drawReflection(fn, color, glow){
+      ctx.beginPath();
+      var n2 = Math.max(240, Math.floor(W / 2));
+      for (var k2 = 0; k2 <= n2; k2++){
+        var wxr = wx0 + (k2 / n2) * (wx1 - wx0);
+        var syr = oy - (fn(wxr) - view.cy) * s;
+        if (!isFinite(syr)) continue;
+        syr = Math.max(-6000, Math.min(H + 6000, syr));
+        var pxr = (k2 / n2) * W;
+        if (k2 === 0) ctx.moveTo(pxr, syr); else ctx.lineTo(pxr, syr);
+      }
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = .85;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    }
+    if (sym.x) drawReflection(function(x){ return -(sa * x * x + sb * x + sc); }, P.sx, P.sxg);
+    if (sym.y) drawReflection(function(x){ return sa * x * x - sb * x + sc; }, P.sy, P.syg);
+    if (sym.o) drawReflection(function(x){ return -(sa * x * x - sb * x + sc); }, P.so, P.sog);
+
+    /* 曲线 */
+    ctx.beginPath();
+    var N = Math.max(240, Math.floor(W / 2));
+    var i, wxp, wyp, syp;
+    for (i = 0; i <= N; i++){
+      wxp = wx0 + (i / N) * (wx1 - wx0);
+      wyp = S.a * wxp * wxp + S.b * wxp + S.c;
+      syp = oy - (wyp - view.cy) * s;
+      if (!isFinite(syp)) continue;
+      syp = Math.max(-6000, Math.min(H + 6000, syp));
+      px = (i / N) * W;
+      if (i === 0) ctx.moveTo(px, syp); else ctx.lineTo(px, syp);
+    }
+    ctx.lineWidth = 2.4;
+    var grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, P.c0);
+    grad.addColorStop(0.5, P.c1);
+    grad.addColorStop(1, P.c0);
+    ctx.strokeStyle = grad;
+    ctx.shadowColor = P.glow;
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* ===== 关键点：顶点、与 x 轴交点、与 y 轴交点 ===== */
+    var showTxt = W > 240;
+    function dot(px, py, r, color, glow){
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      if (glow){ ctx.shadowColor = glow; ctx.shadowBlur = 12; }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    /* 文字标注：默认在点位右下方，贴边自动翻到左侧 / 上方；up=true 时优先放上方 */
+    function tag(px, py, txt, color, up){
+      ctx.save();
+      ctx.font = '11px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      var w = ctx.measureText(txt).width, hh = 13;
+      var tx = px + 9;
+      var ty = up ? py - 8 - hh : py + 8;
+      if (up && ty < 4) ty = py + 8;
+      if (!up && ty + hh > H - 6) ty = Math.max(4, py - 8 - hh);
+      if (tx + w > W - 8) tx = Math.max(6, px - 9 - w);
+      /* 底色垫片，避免与网格 / 刻度数字叠在一起看不清 */
+      ctx.fillStyle = P.labelBg;
+      var bx = tx - 4, by = ty - 2, bw = w + 8, bh = hh + 4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillText(txt, tx, ty);
+      ctx.restore();
+    }
+
+    var v = vertexOf();
+    var vx = X(v.h), vy = Y(v.k);
+    if (vx > -40 && vx < W + 40 && vy > -40 && vy < H + 40){
+      ctx.save();
+      ctx.setLineDash([4, 7]);
+      ctx.strokeStyle = P.symline;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, H); ctx.stroke();
+      ctx.restore();
+
+      dot(vx, vy, 5.5, P.vertex, P.vertexGlow);
+      if (showTxt) tag(vx, vy, '(' + r3(v.h) + ', ' + r3(v.k) + ')', P.vertexTxt);
+    }
+
+    /* 与 x 轴交点（重根只画一个） */
+    var rt = rootsOf();
+    if (rt){
+      var rr = [r3(rt[0])];
+      if (Math.abs(rt[0] - rt[1]) > 1e-9) rr.push(r3(rt[1]));
+      for (i = 0; i < rr.length; i++){
+        px = X(rr[i]); py = Y(0);
+        if (px < -10 || px > W + 10 || py < -10 || py > H + 10) continue;
+        /* 顶点恰在 x 轴上（重根）时，该点已由顶点标注，不再重复画 */
+        if (Math.abs(px - vx) < 5 && Math.abs(py - vy) < 5) continue;
+        dot(px, py, 4, P.root, null);
+        if (showTxt) tag(px, py, '(' + rr[i] + ', 0)', P.rootTxt, true);
+      }
+    }
+
+    /* 与 y 轴交点（c = 0 时与原点重合，已由 x 轴交点标注） */
+    if (Math.abs(S.c) > 1e-9){
+      px = X(0); py = Y(S.c);
+      if (px > -10 && px < W + 10 && py > -10 && py < H + 10){
+        dot(px, py, 4, P.yint, null);
+        if (showTxt) tag(px, py, '(0, ' + r3(S.c) + ')', P.yintTxt);
+      }
+    }
+  }
+
+  /* ================= 尺寸 ================= */
+  function resizeCanvas(){
+    var r = chartEl.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cw = r.width; ch = r.height;
+    cv.width  = Math.round(cw * dpr);
+    cv.height = Math.round(ch * dpr);
+    /* 尺寸变化不重置视图：坐标轴大小只由用户缩放决定 */
+    requestRender();
+  }
+
+  /* ================= 手势：拖动平移 / 滚轮·双指缩放 ================= */
+  var pointerList = [], drag = null;
+
+  function geom2(){
+    var a = pointerList[0], b = pointerList[1];
+    return {
+      mx: (a.x + b.x) / 2,
+      my: (a.y + b.y) / 2,
+      dist: Math.max(1, Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)))
+    };
+  }
+
+  cv.addEventListener('pointerdown', function(e){
+    if (e.button !== undefined && e.button !== 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    pointerList.push({ id: e.pointerId, x: e.clientX, y: e.clientY });
+    chartEl.classList.add('grabbing');
+    if (pointerList.length === 1){
+      drag = { mode: 'pan', x: e.clientX, y: e.clientY };
+    } else if (pointerList.length === 2){
+      var g = geom2();
+      drag = { mode: 'pinch', mx: g.mx, my: g.my, dist: g.dist };
+    }
+  });
+
+  cv.addEventListener('pointermove', function(e){
+    var p = null;
+    for (var i = 0; i < pointerList.length; i++){
+      if (pointerList[i].id === e.pointerId){ p = pointerList[i]; break; }
+    }
+    if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+
+    if (!drag) return;
+
+    if (drag.mode === 'pan' && pointerList.length === 1){
+      panPixels(e.clientX - drag.x, e.clientY - drag.y);
+      drag.x = e.clientX; drag.y = e.clientY;
+      return;
+    }
+
+    if (drag.mode === 'pinch' && pointerList.length >= 2){
+      var g = geom2();
+      var rect = chartEl.getBoundingClientRect();
+      zoomAtPoint(drag.mx - rect.left, drag.my - rect.top, drag.dist / g.dist);
+      panPixels(g.mx - drag.mx, g.my - drag.my);
+      drag.mx = g.mx; drag.my = g.my; drag.dist = g.dist;
+    }
+  });
+
+  function endPointer(e){
+    for (var i = 0; i < pointerList.length; i++){
+      if (pointerList[i].id === e.pointerId){ pointerList.splice(i, 1); break; }
+    }
+    if (pointerList.length === 0){
+      chartEl.classList.remove('grabbing');
+      drag = null;
+    } else if (pointerList.length === 1){
+      drag = { mode: 'pan', x: pointerList[0].x, y: pointerList[0].y };
+    }
+  }
+  cv.addEventListener('pointerup', endPointer);
+  cv.addEventListener('pointercancel', endPointer);
+  cv.addEventListener('lostpointercapture', endPointer);
+
+  cv.addEventListener('wheel', function(e){
+    e.preventDefault();
+    zoomAtPoint(
+      e.clientX - chartEl.getBoundingClientRect().left,
+      e.clientY - chartEl.getBoundingClientRect().top,
+      Math.exp(e.deltaY * 0.0016)
+    );
+  }, { passive: false });
+
+  cv.addEventListener('dblclick', function(e){
+    e.preventDefault();
+    resetAll();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+  /* ================= 切换形式（图像保持不变） ================= */
+  function setForm(i){
+    if (i === form) return;
+    form = i;
+    Array.prototype.forEach.call(segEl.querySelectorAll('button'), function(b, idx){
+      b.classList.toggle('on', idx === i);
+    });
+    pillEl.style.transform = 'translateX(' + (i * 100) + '%)';
+    buildParams();
+    updateEq();
+    /* a,b,c 未变、视图也不随参数变化 → 图像原样不动 */
+  }
+
+  segEl.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    setForm(Number(b.dataset.i));
+  });
+
+  /* ================= 对称图像 ================= */
+  var sym = { x: false, y: false, o: false };
+  var optsEl = document.getElementById('opts');
+  optsEl.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b || !b.dataset.k) return;
+    var k = b.dataset.k;
+    sym[k] = !sym[k];
+    b.classList.toggle('on', sym[k]);
+    b.setAttribute('aria-pressed', sym[k] ? 'true' : 'false');
+    updateEq();
+    requestRender();
+  });
+
+  /* ================= 主题切换 ================= */
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    applyTheme(themeName() === 'light' ? 'dark' : 'light', true);
+  });
+  (function(){
+    if (!window.matchMedia) return;
+    var mq;
+    try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) { return; }
+    var onChange = function(e){
+      var saved = null;
+      try { saved = localStorage.getItem('quad-theme'); } catch (err) {}
+      if (!saved) applyTheme(e.matches ? 'dark' : 'light', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  })();
+
+  /* ================= 启动 ================= */
+  applyTheme(themeName(), false);
+  pillEl.style.transform = 'translateX(' + (form * 100) + '%)';
+  updateEq();
+  buildParams();
+  resizeCanvas();
+  if (window.ResizeObserver){
+    new ResizeObserver(resizeCanvas).observe(chartEl);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', function(){ setTimeout(resizeCanvas, 260); });
+})();
+</script>
+</body>
+</html>
+
+
