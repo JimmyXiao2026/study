@@ -349,7 +349,10 @@
       top:calc(14px + env(safe-area-inset-top));
       z-index:6;
       display:flex;flex-direction:column;gap:8px;
-      width:min(320px,44vw);
+      /* 浮窗按内容自动撑开，解析式尽量一行铺开，实在放不下才横向滚动 */
+      width:max-content;
+      min-width:220px;
+      max-width:min(94vw, 760px);
       max-height:calc(100% - 112px);
       overflow-y:auto;
       scrollbar-width:thin;
@@ -359,6 +362,16 @@
       background:var(--glass);
       box-shadow:inset 0 0 0 1px var(--glass-line), 0 16px 34px -24px var(--shadow);
     }
+    /* 解析式只占一行，绝不换行；放不下就横向滚动 */
+    .eq{
+      width:100%;max-width:100%;
+      overflow-x:auto;overflow-y:hidden;
+      scrollbar-width:thin;
+      white-space:nowrap;
+    }
+    .eqmain{white-space:nowrap;flex:none;}
+    .eqsym{flex-wrap:nowrap;width:max-content;min-width:0;}
+    .eqbody{white-space:nowrap;}
     .themebtn{position:fixed;top:14px;right:calc(14px + env(safe-area-inset-right));transform:none;}
     .reset{right:14px;bottom:84px;}
     .tag{margin-top:2px;}
@@ -394,6 +407,25 @@
     .chip{font-size:11.5px;padding:7px 2px;gap:4px;}
     .chip .dot{width:7px;height:7px;}
   }
+  /* ---------- 解析式里的可点系数 ---------- */
+  .eqc{
+    cursor:text;padding:0 2px;border-radius:4px;
+    transition:background .16s;
+  }
+  .eqc:hover{background:rgba(120,170,220,.16);}
+  /* 系数是 1 时数字被省略，留一块透明可点区域，点它就能改这个系数（不占排版空间） */
+  .eqc.ph{position:relative;display:inline-block;padding:0;min-width:0;}
+  .eqc.ph::before{
+    content:"";position:absolute;left:-7px;right:-7px;top:-.55em;bottom:-.55em;
+  }
+  .eqc.editing{
+    display:inline-block;min-width:1.1em;
+    outline:none;                      /* 去掉焦点默认描边，免得像一对方括号 */
+    background:rgba(90,168,255,.22);
+    box-shadow:inset 0 -2px 0 var(--accent);
+    border-radius:4px;
+  }
+
   /* ---------- 数值可编辑 / 分数排版 / 网页键盘 ---------- */
   .pval{cursor:text;}
   .pval.math{
@@ -419,6 +451,28 @@
   .mf-frac>.mf-num.mf-empty,.mf-frac>.mf-den.mf-empty{
     background:rgba(130,170,210,.28);border-radius:3px;min-height:1.05em;
   }
+  /* 根号：√ 加一条上横线把被开方数罩住，嵌套时自动缩小变成二重根 */
+  .mf-sqrt{
+    display:inline-block;vertical-align:middle;white-space:nowrap;
+    font-size:.94em;
+  }
+  .mf-sqrt>.mf-root{
+    display:inline-block;font-size:1.05em;line-height:1;
+    padding-right:.02em;
+  }
+  .mf-sqrt>.mf-rad{
+    display:inline-block;vertical-align:middle;
+    position:relative;line-height:1;
+    padding:.30em .26em .02em .10em;
+  }
+  .mf-sqrt>.mf-rad::before{
+    content:"";position:absolute;left:0;right:0;top:.17em;height:0;
+    border-top:1.4px solid currentColor;border-radius:2px 2px 0 0;
+  }
+  .mf-sqrt>.mf-rad.mf-empty{
+    background:rgba(130,170,210,.28);border-radius:3px;
+    min-height:1.02em;min-width:.9em;
+  }
 
   /* 键盘按钮（竖屏贴图像左边缘，横屏贴底部参数条上方） */
   .kbdbtn{
@@ -437,11 +491,11 @@
   .kbd{
     position:fixed;z-index:30;left:50%;transform:translateX(-50%);
     bottom:10px;
-    width:min(430px,calc(100% - 16px));
+    width:min(392px,calc(100% - 16px));
     padding:8px;border-radius:14px;
     background:var(--kb-bg);
     box-shadow:0 20px 50px -18px var(--shadow), inset 0 0 0 1px var(--glass-line);
-    display:none;grid-template-columns:repeat(6,1fr);gap:6px;
+    display:none;grid-template-columns:repeat(5,1fr);gap:7px;
     touch-action:manipulation;
   }
   .kbd.on{display:grid;}
@@ -534,29 +588,31 @@
   <button type="button" data-act="t" data-v="7">7</button>
   <button type="button" data-act="t" data-v="8">8</button>
   <button type="button" data-act="t" data-v="9">9</button>
-  <button type="button" class="fn" data-act="del" style="font-size:12px;letter-spacing:.04em">DEL</button>
-  <button type="button" class="fn" data-act="t" data-v="(">(</button>
-  <button type="button" class="fn" data-act="t" data-v=")">)</button>
+  <button type="button" class="fn" data-act="del" style="font-size:13px;letter-spacing:.02em">⌫</button>
+  <button type="button" class="fn" data-act="sqrt" style="font-size:17px">√</button>
 
   <button type="button" data-act="t" data-v="4">4</button>
   <button type="button" data-act="t" data-v="5">5</button>
   <button type="button" data-act="t" data-v="6">6</button>
-  <button type="button" class="fn" data-act="frac"><span class="fracKey"><i>□</i><i>□</i></span></button>
   <button type="button" class="fn" data-act="t" data-v="×">×</button>
   <button type="button" class="fn" data-act="t" data-v="÷">÷</button>
 
   <button type="button" data-act="t" data-v="1">1</button>
   <button type="button" data-act="t" data-v="2">2</button>
   <button type="button" data-act="t" data-v="3">3</button>
+  <button type="button" class="fn" data-act="t" data-v="+">+</button>
+  <button type="button" class="fn" data-act="t" data-v="-">−</button>
+
+  <button type="button" data-act="t" data-v="0">0</button>
+  <button type="button" data-act="t" data-v=".">.</button>
+  <button type="button" class="fn" data-act="t" data-v="(">(</button>
+  <button type="button" class="fn" data-act="t" data-v=")">)</button>
   <button type="button" class="fn" data-act="t" data-v="^">^</button>
+
   <button type="button" class="fn" data-act="t" data-v="²">²</button>
   <button type="button" class="fn" data-act="t" data-v="³">³</button>
-
+  <button type="button" class="fn" data-act="frac"><span class="fracKey"><i>□</i><i>□</i></span></button>
   <button type="button" class="fn" data-act="clear">C</button>
-  <button type="button" data-act="t" data-v=".">.</button>
-  <button type="button" data-act="t" data-v="0">0</button>
-  <button type="button" class="fn" data-act="t" data-v="-">−</button>
-  <button type="button" class="fn" data-act="t" data-v="+">+</button>
   <button type="button" class="ok" data-act="ok">✓</button>
 </div>
 
@@ -663,37 +719,86 @@
     var ab = fmtAbs(v);
     return (v < 0 ? '−' : '') + (ab === '1' ? '' : ab);
   }
-  function eqHTML(K){
+  /* 系数做成可点的格子：点一下就能改这个系数（用算式，如 3/4）
+     系数是 1/−1 时界面上不写数字，这里仍包一层可点格子，点开先填入 1/−1 */
+  function numSlot(key, txt, editable, display){
+    if (!editable) return txt;
+    var ph = display !== undefined;
+    var ov = exprHtml[key];
+    /* 只有算式排版（分数等带标签的）才盖住默认数值；纯数字照常规写法显示 */
+    if (ov && ov.indexOf('<') < 0) ov = null;
+    var inner = ov || (ph ? display : txt);
+    return '<span class="eqc' + (ph ? ' ph' : '') + '" data-ek="' + key + '"'
+         + (ph ? ' data-seed="' + txt + '"' : '') + '>' + inner + '</span>';
+  }
+  /* 项与项之间的正负号：单独成格，边输入边跟着系数变 */
+  function signSpan(key, ch, editable){
+    if (!editable) return ch;
+    return '<span class="eqs" data-sk="' + key + '">' + ch + '</span>';
+  }
+  /* 正在解析式里改某个系数时，实时更新它前面的正负号 */
+  function refreshSign(key){
+    var ch = null;
+    if (key === 'b' || key === 'c'){
+      if (S[key] !== 0) ch = S[key] > 0 ? '+' : '−';
+    } else if (key === 'a'){
+      return;
+    } else if (key === 'h' || key === 'k'){
+      var v = vertexOf(S), t = (key === 'h' ? v.h : v.k);
+      if (t !== 0) ch = (key === 'h' ? (t > 0 ? '−' : '+') : (t > 0 ? '+' : '−'));
+    } else if (key === 'x1' || key === 'x2'){
+      var r = rootsOf(S);
+      if (r){
+        var t2 = r[key === 'x1' ? 0 : 1];
+        if (t2 !== 0) ch = t2 > 0 ? '−' : '+';
+      }
+    }
+    if (ch === null || !eqEl) return;
+    var ns = eqEl.querySelectorAll('.eqs[data-sk="' + key + '"]');
+    for (var i = 0; i < ns.length; i++) ns[i].textContent = ch;
+  }
+  /* 二次项的系数（1 时不写数字，但仍保留可点的位置） */
+  function aSlotHTML(a, am, editable){
+    if (am === '1'){
+      var disp = (a < 0 ? '−' : '');
+      return editable ? numSlot('a', disp + '1', true, disp) : disp;
+    }
+    /* 可编辑时负号已经在格子里，别再在外面补一个 */
+    if (editable) return numSlot('a', (a < 0 ? '−' : '') + am, true);
+    return (a < 0 ? '−' : '') + am;
+  }
+  function eqHTML(K, editable){
     var K = K || S;
     var a = r3(K.a), b = r3(K.b), c = r3(K.c);
+    var am = fmtAbs(a), bm = fmtAbs(b);
 
     if (form === 0){
-      var s0 = coefX2(a) + 'x<sup>2</sup>';
-      if (b !== 0) s0 += ' ' + (b > 0 ? '+' : '−') + ' ' + (fmtAbs(b) === '1' ? '' : fmtAbs(b)) + 'x';
-      if (c !== 0) s0 += ' ' + (c > 0 ? '+' : '−') + ' ' + fmtAbs(c);
+      var s0 = aSlotHTML(a, am, editable) + 'x<sup>2</sup>';
+      if (b !== 0) s0 += ' ' + signSpan('b', b > 0 ? '+' : '−', editable) + ' '
+        + (bm === '1' ? '' : numSlot('b', bm, editable)) + 'x';
+      if (c !== 0) s0 += ' ' + signSpan('c', c > 0 ? '+' : '−', editable) + ' ' + numSlot('c', fmtAbs(c), editable);
       return s0;
     }
 
     if (form === 1){
       var v = vertexOf(K), h = r3(v.h), k = r3(v.k);
-      var s1 = coefX2(a);
+      var s1 = aSlotHTML(a, am, editable);
       if (h === 0) s1 += 'x<sup>2</sup>';
-      else s1 += '(x ' + (h > 0 ? '−' : '+') + ' ' + fmtAbs(h) + ')<sup>2</sup>';
-      if (k !== 0) s1 += ' ' + (k > 0 ? '+' : '−') + ' ' + fmtAbs(k);
+      else s1 += '(x ' + signSpan('h', h > 0 ? '−' : '+', editable) + ' ' + numSlot('h', fmtAbs(h), editable) + ')<sup>2</sup>';
+      if (k !== 0) s1 += ' ' + signSpan('k', k > 0 ? '+' : '−', editable) + ' ' + numSlot('k', fmtAbs(k), editable);
       return s1;
     }
 
     var r = rootsOf(K);
     if (r){
       var r1 = r3(r[0]), r2 = r3(r[1]);
-      if (Math.abs(r1 - r2) < 1e-9){
-        var f1 = r1 === 0 ? 'x' : '(x ' + (r1 > 0 ? '−' : '+') + ' ' + fmtAbs(r1) + ')';
-        return coefX2(a) + f1 + '<sup>2</sup>';
-      }
-      var fac = function(t){
-        return t === 0 ? 'x' : '(x ' + (t > 0 ? '−' : '+') + ' ' + fmtAbs(t) + ')';
+      var fac = function(t, key){
+        return t === 0 ? 'x'
+          : '(x ' + signSpan(key, t > 0 ? '−' : '+', editable) + ' ' + numSlot(key, fmtAbs(t), editable) + ')';
       };
-      return coefX2(a) + fac(r1) + fac(r2);
+      var lead = aSlotHTML(a, am, editable);
+      if (Math.abs(r1 - r2) < 1e-9) return lead + fac(r1, 'x1') + '<sup>2</sup>';
+      return lead + fac(r1, 'x1') + fac(r2, 'x2');
     }
 
     /* 判别式 < 0：不使用虚数，只保留符号形式 */
@@ -712,18 +817,33 @@
     ['o', '关于原点']
   ];
   function updateEq(){
-    var html = '<span class="eqmain"><i>y</i>&nbsp;=&nbsp;' + eqHTML(S) + '</span>';
+    var html = '<span class="eqmain"><i>y</i>&nbsp;=&nbsp;' + eqHTML(S, true) + '</span>';
     for (var i = 0; i < SYM_ORDER.length; i++){
       var k = SYM_ORDER[i][0];
       if (!sym[k]) continue;
       html += '<span class="eqsym" data-k="' + k + '">'
             + '<span class="eqdot"></span>'
             + '<span class="eqtag">' + SYM_ORDER[i][1] + '</span>'
-            + '<span class="eqbody"><i>y</i>&nbsp;=&nbsp;' + eqHTML(coefsFor(k)) + '</span>'
+            + '<span class="eqbody"><i>y</i>&nbsp;=&nbsp;' + eqHTML(coefsFor(k), false) + '</span>'
             + '</span>';
     }
     eqEl.innerHTML = html;
   }
+
+  /* 点解析式里的系数 → 和点参数数字一样进入编辑 */
+  eqEl.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('.eqc') : null;
+    if (!t || !eqEl.contains(t)) return;
+    beginEdit({
+      key: t.getAttribute('data-ek'),
+      el: t,
+      inEq: true,
+      seed: t.getAttribute('data-seed')
+    });
+  });
+  eqEl.addEventListener('focusout', function(){
+    if (editing && editing.inEq && eqEl.contains(editing.el)) finishEdit(true);
+  });
 
   /* ================= 参数定义 ================= */
   function paramDefs(){
@@ -756,6 +876,9 @@
   /* ================= 参数面板 ================= */
   var rows = [];
   var activeKey = null;
+  /* 某个参数被写成了算式（如 3/4），这里存它的数学排版 html；
+     参数格的数字和解析式里的系数共用这份排版 */
+  var exprHtml = {};
 
   /* 用真实状态刷新所有参数显示（不重建滑块，拖动不会被打断） */
   function refreshRowValues(){
@@ -774,7 +897,8 @@
   }
   /* 数值显示：存着算式（如 3/4、1/2+1/3）就按数学排版画，否则显示小数 */
   function paintVal(r, v){
-    if (r.html){ r.val.innerHTML = r.html; r.val.classList.add('math'); }
+    var h = exprHtml[r.key];
+    if (h){ r.val.innerHTML = h; r.val.classList.add('math'); }
     else { r.val.textContent = String(r3(v)); r.val.classList.remove('math'); }
   }
   function fillStyle(inp){
@@ -810,7 +934,7 @@
       head.appendChild(sym); head.appendChild(val);
       row.appendChild(head);
 
-      var rec = { key:d.key, inp:null, val:val, html:null };
+      var rec = { key:d.key, inp:null, val:val };
 
       if (d.disabled){
         paramsEl.appendChild(row);
@@ -818,28 +942,7 @@
       }
 
       /* 点数字就能改：变成可编辑的数学格子 */
-      val.addEventListener('click', function(){ beginEdit(rec); });
-      val.addEventListener('beforeinput', function(e){
-        if (e.inputType === 'insertFromPaste'){ e.preventDefault(); }
-      });
-      val.addEventListener('input', function(){
-        if (!editing || editing.row !== rec) return;
-        afterEditInput(val);
-      });
-      val.addEventListener('keydown', function(e){
-        if (!editing || editing.row !== rec) return;
-        if (e.key === 'Enter' || e.key === '='){
-          e.preventDefault(); finishEdit(true); return;
-        }
-        if (e.key === 'Escape'){ e.preventDefault(); finishEdit(false); return; }
-        if (e.key === '/'){
-          e.preventDefault(); insertFracAtCaret(val); afterEditInput(val); return;
-        }
-        if (e.key.length === 1 && !OKCHAR.test(e.key)){ e.preventDefault(); }
-      });
-      val.addEventListener('blur', function(){
-        if (editing && editing.row === rec) finishEdit(true);
-      });
+      val.addEventListener('click', function(){ beginEdit({ key: d.key, el: val }); });
 
       var inp = document.createElement('input');
       inp.type = 'range';
@@ -855,7 +958,7 @@
         var eff = applyParam(d.key, v);
         if (eff !== v) inp.value = eff;
         fillStyle(inp);
-        rec.html = null;                     /* 拖滑块后回到小数显示 */
+        for (var kk in exprHtml) delete exprHtml[kk];   /* 拖滑块后所有格子回到小数显示 */
         val.classList.remove('math');
         val.textContent = String(r3(eff));
         refreshRowValues();                  /* 其余参数随真实状态同步，避免显示与图像不一致 */
@@ -918,7 +1021,7 @@
   var kbEl = null, kbBtn = null;
 
   /* 允许输入的字符：数字、小数点、四则算符、乘方、括号（不许字母、汉字） */
-  var OKCHAR = /[0-9.+\-*/^²³×÷()\s\u200b−﹣－]/;
+  var OKCHAR = /[0-9.+\-*/^²³×÷()\s\u200b−﹣－√]/;
   function normMath(s){
     return String(s).replace(/\u200b/g, '')
       .replace(/×/g, '*').replace(/÷/g, '/')
@@ -956,6 +1059,10 @@
       return atom();
     }
     function atom(){
+      if (peek() === '√'){
+        p++;
+        return Math.sqrt(atom());
+      }
       if (peek() === '('){
         p++;
         var v = expr();
@@ -987,6 +1094,9 @@
       if ((' ' + cls + ' ').indexOf(' mf-frac ') >= 0){
         var a = n.querySelector('.mf-num'), b = n.querySelector('.mf-den');
         out += '(' + (a ? mathSerialize(a) : '') + ')/(' + (b ? mathSerialize(b) : '') + ')';
+      } else if ((' ' + cls + ' ').indexOf(' mf-sqrt ') >= 0){
+        var rad = n.querySelector('.mf-rad');
+        out += '√(' + (rad ? mathSerialize(rad) : '') + ')';
       } else if (n.tagName === 'BR'){
         continue;
       } else if (n.tagName === 'SUP'){
@@ -1029,6 +1139,9 @@
     var r = sel.getRangeAt(0);
     if (!field.contains(r.startContainer)) return;
 
+    /* 先清掉选中内容（点系数格子是全选状态），不然新模板会跟旧数字叠在一起 */
+    if (!r.collapsed){ r.deleteContents(); r.collapse(true); }
+
     var node = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
     var inNum = (node && node.closest) ? node.closest('.mf-num') : null;
     if (inNum){
@@ -1056,6 +1169,40 @@
     else placeCaretEnd(f.querySelector('.mf-num'));
   }
 
+  function makeSqrt(){
+    var s = document.createElement('span'); s.className = 'mf-sqrt';
+    var rt = document.createElement('span'); rt.className = 'mf-root'; rt.textContent = '√';
+    var rd = document.createElement('span'); rd.className = 'mf-rad';
+    s.appendChild(rt); s.appendChild(rd);
+    return s;
+  }
+  /* 插入根号；光标左边是一串数字就把它放到根号里面（和分数同一个习惯） */
+  function insertRadicalAtCaret(field){
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    if (!field.contains(r.startContainer)) return;
+    if (!r.collapsed){ r.deleteContents(); r.collapse(true); }
+
+    var absorb = '';
+    if (r.startContainer.nodeType === 3){
+      var txt = r.startContainer.nodeValue, off = r.startOffset;
+      var m = txt.slice(0, off).match(/[0-9.]+$/);
+      if (m){
+        absorb = m[0];
+        var cut = off - absorb.length;
+        r.startContainer.nodeValue = txt.slice(0, cut) + txt.slice(off);
+        r.setStart(r.startContainer, cut);
+        r.collapse(true);
+      }
+    }
+
+    var s = makeSqrt();
+    if (absorb) s.querySelector('.mf-rad').appendChild(document.createTextNode(absorb));
+    r.insertNode(s);
+    placeCaretEnd(s.querySelector('.mf-rad'));
+  }
+
   /* 空格子画成浅色方块，能看见光标停在哪 */
   function markEmpty(root){
     var fr = root.querySelectorAll('.mf-frac');
@@ -1063,6 +1210,10 @@
       var a = fr[i].querySelector('.mf-num'), b = fr[i].querySelector('.mf-den');
       if (a) a.classList.toggle('mf-empty', a.textContent.replace(/\u200b/g, '').trim() === '');
       if (b) b.classList.toggle('mf-empty', b.textContent.replace(/\u200b/g, '').trim() === '');
+    }
+    var sq = root.querySelectorAll('.mf-rad');
+    for (var j = 0; j < sq.length; j++){
+      sq[j].classList.toggle('mf-empty', sq[j].textContent.replace(/\u200b/g, '').trim() === '');
     }
   }
   /* 输入法可能塞进字母汉字，按字符过滤掉 */
@@ -1085,72 +1236,126 @@
     paintLive();
   }
 
-  function recDef(rec){
+  function defForKey(key){
     var defs = paramDefs();
-    for (var i = 0; i < defs.length; i++){ if (defs[i].key === rec.key) return defs[i]; }
+    for (var i = 0; i < defs.length; i++){ if (defs[i].key === key) return defs[i]; }
     return null;
   }
-  function clampToRec(rec, v){
-    var d = recDef(rec);
+  function clampForKey(key, v){
+    var d = defForKey(key);
     if (!d) return v;
     if (v < d.min) v = d.min;
     if (v > d.max) v = d.max;
     return v;
   }
+  function syncSlider(key, v){
+    for (var i = 0; i < rows.length; i++){
+      if (rows[i].key !== key) continue;
+      if (parseFloat(rows[i].inp.value) !== v) rows[i].inp.value = v;
+      fillStyle(rows[i].inp);
+      return;
+    }
+  }
+  /* 改一个参数后，别的系数值跟着变了，它们残留的算式排版就过期了 */
+  /* 改了某个系数后，只清掉“会跟着变”的其它槽的排版，别把无关的分数样式也擦掉 */
+  function clearOtherExpr(key){
+    var base = ['a', 'b', 'c'], dep = ['h', 'k', 'x1', 'x2'];
+    var stale = (base.indexOf(key) >= 0 ? dep : base);
+    for (var i = 0; i < stale.length; i++) delete exprHtml[stale[i]];
+  }
 
   /* 边输入边预览：算式能算出来就立刻改图像与解析式 */
   function paintLive(){
     if (!editing) return;
-    var rec = editing.row;
-    var v = evalMath(mathSerialize(rec.val));
+    var v = evalMath(mathSerialize(editing.el));
     if (!isFinite(v)) return;
-    v = clampToRec(rec, v);
-    var eff = applyParam(rec.key, v);
+    v = clampForKey(editing.key, v);
+    var eff = applyParam(editing.key, v);
     if (isFinite(eff)) v = eff;
-    activeKey = rec.key;
-    if (parseFloat(rec.inp.value) !== v) rec.inp.value = v;
-    fillStyle(rec.inp);
+    activeKey = editing.key;
+    syncSlider(editing.key, v);
     refreshRowValues();
     activeKey = null;
-    updateEq();
+    /* 正在解析式里打字时不能重建解析式，否则光标会丢 */
+    if (!editing.inEq) updateEq();
+    else refreshSign(editing.key);        /* 只把这一项前面的正负号跟着改 */
     requestRender();
   }
 
+  function selectAll(el){
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+
+  /* 编辑格的键盘输入：Enter/= 提交，Esc 撤销，/ 插分数，其余只放行算式字符 */
+  function editKeydown(e){
+    var el = e.currentTarget;
+    if (!editing || editing.el !== el) return;
+    if (e.key === 'Enter' || e.key === '='){
+      e.preventDefault(); finishEdit(true); return;
+    }
+    if (e.key === 'Escape'){ e.preventDefault(); finishEdit(false); return; }
+    if (e.key === '/'){
+      e.preventDefault(); insertFracAtCaret(el); afterEditInput(el); return;
+    }
+    if (e.key.length === 1 && !OKCHAR.test(e.key)){ e.preventDefault(); }
+  }
   function beginEdit(rec){
-    if (!rec || !rec.val) return;
-    if (editing && editing.row === rec) return;
+    if (!rec || !rec.el) return;
+    if (editing && editing.el === rec.el) return;
     finishEdit(true);
-    editing = { key: rec.key, row: rec, htmlBefore: rec.val.innerHTML, mathBefore: rec.html };
-    rec.val.classList.add('editing');
-    rec.val.contentEditable = 'true';
-    rec.val.setAttribute('inputmode', 'none');   /* 手机上别弹出系统键盘，用网页键盘 */
-    try { rec.val.focus({ preventScroll: true }); } catch (e){ rec.val.focus(); }
-    placeCaretEnd(rec.val);
-    markEmpty(rec.val);
+    var el = rec.el;
+    editing = {
+      key: rec.key, el: el, inEq: !!rec.inEq, htmlBefore: el.innerHTML,
+      snap: { a: S.a, b: S.b, c: S.c }
+    };
+    if (rec.seed != null) el.textContent = rec.seed;   /* 系数被省略成 1 的格子，先填进数值 */
+    el.classList.add('editing');
+    el.contentEditable = 'true';
+    el.setAttribute('inputmode', 'none');   /* 手机上别弹出系统键盘，用网页键盘 */
+    if (!el._editBound){
+      el._editBound = true;
+      el.addEventListener('beforeinput', function(e){
+        if (e.inputType === 'insertFromPaste') e.preventDefault();
+      });
+      el.addEventListener('input', function(){
+        if (!editing || editing.el !== el) return;
+        afterEditInput(el);
+      });
+      el.addEventListener('keydown', editKeydown);
+      el.addEventListener('blur', function(){
+        if (editing && editing.el === el) finishEdit(true);
+      });
+    }
+    try { el.focus({ preventScroll: true }); } catch (e){ el.focus(); }
+    selectAll(el);                          /* 全选：输入的第一个字符直接替换原数值 */
+    markEmpty(el);
     showKbd(true);
   }
 
   function finishEdit(commit){
     if (!editing) return;
-    var rec = editing.row, saved = editing;
+    var ed = editing, el = ed.el;
     editing = null;
-    try { rec.val.contentEditable = 'false'; } catch (e){}
-    rec.val.removeAttribute('inputmode');
-    rec.val.classList.remove('editing');
+    try { el.contentEditable = 'false'; } catch (e){}
+    el.removeAttribute('inputmode');
+    el.classList.remove('editing');
 
     if (commit){
-      sanitize(rec.val);
-      markEmpty(rec.val);
-      var v = evalMath(mathSerialize(rec.val));
+      sanitize(el);
+      markEmpty(el);
+      var v = evalMath(mathSerialize(el));
       if (isFinite(v)){
-        v = clampToRec(rec, v);
-        var eff = applyParam(rec.key, v);
+        v = clampForKey(ed.key, v);
+        var eff = applyParam(ed.key, v);
         if (isFinite(eff)) v = eff;
-        rec.html = rec.val.innerHTML;              /* 保留算式排版（分数、繁分数） */
-        rec.val.classList.add('math');
-        activeKey = rec.key;
-        if (parseFloat(rec.inp.value) !== v) rec.inp.value = v;
-        fillStyle(rec.inp);
+        clearOtherExpr(ed.key);
+        exprHtml[ed.key] = el.innerHTML.replace(/^-(?=<|$|[0-9.√])/, '−');   /* 保留算式排版（分数、根号、繁分数），顺便把开头的半角减号统成数学减号 */
+        el.classList.add('math');
+        activeKey = ed.key;
+        syncSlider(ed.key, v);
         refreshRowValues();
         activeKey = null;
         updateEq();
@@ -1160,10 +1365,16 @@
       }
     }
 
-    /* 算不出结果（或按 Esc）：还原成刚点进来的样子 */
-    rec.val.innerHTML = saved.htmlBefore;
-    rec.html = saved.mathBefore;
-    rec.val.classList.toggle('math', !!rec.html);
+    /* 算不出结果（或按 Esc）：连图像一起退回到刚点进来的状态 */
+    if (ed.snap){
+      S.a = ed.snap.a; S.b = ed.snap.b; S.c = ed.snap.c;
+      buildParams();
+      refreshRowValues();          /* 重建后的参数格重新贴回分数/根号排版 */
+    }
+    el.innerHTML = ed.htmlBefore;
+    el.classList.toggle('math', !!exprHtml[ed.key]);
+    updateEq();
+    requestRender();
     showKbd(false);
   }
 
@@ -1194,11 +1405,13 @@
       var act = b.getAttribute('data-act');
       if (act === 'ok'){ finishEdit(true); return; }
       if (!editing) return;
-      var field = editing.row.val;
+      var field = editing.el;
       if (act === 't'){
         insertTextAtCaret(b.getAttribute('data-v') || '');
       } else if (act === 'frac'){
         insertFracAtCaret(field);
+      } else if (act === 'sqrt'){
+        insertRadicalAtCaret(field);
       } else if (act === 'del'){
         try { document.execCommand('delete'); } catch (err){}
       } else if (act === 'clear'){
@@ -1216,6 +1429,8 @@
   var HOME = { cx: 0, cy: 0, span: 18 };
   var view = { cx: HOME.cx, cy: HOME.cy, span: HOME.span };
   var rafId = 0;
+  var labelPos = {};   /* 标注当前显示位置，用来做平滑移动 */
+  var labelT = 0, labelTimer = 0;
   var viewInited = false, lastPortrait = null;
 
   /* 初始视野：竖屏画布又高又窄，横向单位要放大一些，否则曲线在竖向上显得过大 */
@@ -1234,6 +1449,7 @@
   /* 复位：函数回到 y = x²，视图回到初始位置与初始缩放 */
   function resetAll(){
     S.a = 1; S.b = 0; S.c = 0;
+    for (var rk in exprHtml) delete exprHtml[rk];
     view.cx = HOME.cx; view.cy = HOME.cy; view.span = homeSpan();
     buildParams();
     updateEq();
@@ -1272,6 +1488,7 @@
     if (!view || !cw || !ch) return;
     var P = PAL[themeName()];
     var W = cw, H = ch;
+    var curvePts = [];              /* 主曲线的采样点，给标注避让用 */
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
@@ -1379,6 +1596,7 @@
       if (!isFinite(syp)) continue;
       syp = Math.max(-6000, Math.min(H + 6000, syp));
       px = (i / N) * W;
+      if (syp > -8 && syp < H + 8) curvePts.push({ x: px, y: syp });
       if (i === 0) ctx.moveTo(px, syp); else ctx.lineTo(px, syp);
     }
     ctx.lineWidth = 2.4;
@@ -1410,12 +1628,25 @@
       }
       return false;
     }
+    /* 文字框压到多少个曲线采样点（离标注点最近的 22px 内不算，那是点本身的位置）
+       返回 0 表示完全不压曲线；候选位置之间按这个分数取最小的，压得最少的位置优先 */
+    function curveScore(box, ax, ay){
+      var n = 0;
+      for (var q = 0; q < curvePts.length; q++){
+        var p0 = curvePts[q];
+        if (Math.abs(p0.x - ax) < 22 && Math.abs(p0.y - ay) < 22) continue;
+        if (p0.x > box.x - 2 && p0.x < box.x + box.w + 2 &&
+            p0.y > box.y - 2 && p0.y < box.y + box.h + 2) n++;
+      }
+      return n;
+    }
     function placeLabels(marks){
       ctx.save();
       ctx.font = '11px ui-monospace, Consolas, monospace';
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       var hh = 13, hhH = hh + 4;
-      var occ = [], k, m, w, tx, ty, box, ok;
+      var occ = [], k, m, w, tx, ty, box;
+      var items = [];
       for (k = 0; k < marks.length; k++){
         occ.push({ x: marks[k].px - 7, y: marks[k].py - 7, w: 14, h: 14 });
       }
@@ -1424,10 +1655,15 @@
         m = order[k];
         w = ctx.measureText(m.txt).width;
         /* 候选位置：右/左/居中 × 上方 0~2 层、下方 0~2 层，优先用离点最近的一层 */
-        var cols = [9, -9 - w, -Math.round(w / 2)];
+        /* x 轴交点分左右：左边那个往左写，右边那个往右写，别挤在曲线里侧 */
+        var cols = (m.side === 'left')
+          ? [-9 - w, 9, -Math.round(w / 2)]
+          : [9, -9 - w, -Math.round(w / 2)];
         var rowsUp = [-8 - hh, -8 - hh - hhH, -8 - hh - hhH * 2];
         var rowsDn = [8, 8 + hhH, 8 + hhH * 2];
         var offs = [];
+        /* y 轴交点先试「点在正右、上下居中」，贴着点又不压曲线 */
+        if (m.mid) offs.push([cols[0], -Math.round(hh / 2)]);
         for (var n = 0; n < 3; n++){
           var pair = m.up ? [rowsUp[n], rowsDn[n]] : [rowsDn[n], rowsUp[n]];
           for (var cc = 0; cc < cols.length; cc++){
@@ -1435,8 +1671,10 @@
             offs.push([cols[cc], pair[1]]);
           }
         }
-        ok = false;
-        for (var c = 0; c < offs.length && !ok; c++){
+        /* 先按「不压曲线」找；一个合格的都没有就退而求其次，选压得最少的那个，
+           保证标注不会因为曲线挡路而整个消失 */
+        var bestS = 1e9, bestT = null, sc;
+        for (var c = 0; c < offs.length; c++){
           tx = m.px + offs[c][0];
           ty = m.py + offs[c][1];
           if (tx < 6) continue;
@@ -1444,18 +1682,62 @@
           if (ty < 4 || ty + hh > H - 4) continue;
           box = { x: tx - 4, y: ty - 2, w: w + 8, h: hhH };
           if (hits(occ, box)) continue;
-          occ.push(box);
-          ctx.fillStyle = P.labelBg;
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, 4);
-          else ctx.rect(box.x, box.y, box.w, box.h);
-          ctx.fill();
-          ctx.fillStyle = m.color;
-          ctx.fillText(m.txt, tx, ty);
-          ok = true;
+          sc = curveScore(box, m.px, m.py);
+          if (sc === 0){ bestS = 0; bestT = [tx, ty, box]; break; }
+          if (sc < bestS){ bestS = sc; bestT = [tx, ty, box]; }
+        }
+        if (bestT){
+          occ.push(bestT[2]);
+          items.push({ id: m.id, txt: m.txt, color: m.color, tx: bestT[0], ty: bestT[1], w: w, hhH: hhH, ax: m.px, ay: m.py });
         }
       }
+      /* 位置之间平滑过渡：换位时滑过去，而不是瞬移 */
+      var q, it, st, id, dx, dy, moving = false;
+      var nowT = performance.now();
+      var dt = Math.min(60, Math.max(4, nowT - (labelT || nowT)));
+      labelT = nowT;
+      var kf = 1 - Math.pow(0.8, dt / 16);     /* 按真实帧间隔算，掉帧也不会变慢 */
+      for (q = 0; q < items.length; q++){
+        it = items[q]; st = labelPos[it.id];
+        if (!st){ labelPos[it.id] = { x: it.tx, y: it.ty, ax: it.ax, ay: it.ay }; continue; }
+        /* 点位整体跳得远（改参数、缩放、首次布局）时直接到位，别让标注横穿画面 */
+        if (Math.abs(it.ax - st.ax) > 26 || Math.abs(it.ay - st.ay) > 26){
+          st.x = it.tx; st.y = it.ty; st.ax = it.ax; st.ay = it.ay; continue;
+        }
+        st.ax = it.ax; st.ay = it.ay;
+        dx = it.tx - st.x; dy = it.ty - st.y;
+        if (Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6){ st.x = it.tx; st.y = it.ty; }
+        else { st.x += dx * kf; st.y += dy * kf; moving = true; }
+      }
+      /* 这帧没出现的标注（比如根消失）就把旧位置丢掉，避免串位 */
+      for (id in labelPos){
+        var alive = false;
+        for (q = 0; q < items.length; q++){ if (items[q].id === id){ alive = true; break; } }
+        if (!alive) delete labelPos[id];
+      }
+      /* 画 */
+      for (q = 0; q < items.length; q++){
+        it = items[q]; st = labelPos[it.id];
+        var lx = Math.round(st.x), ly = Math.round(st.y);
+        box = { x: lx - 4, y: ly - 2, w: it.w + 8, h: it.hhH };
+        ctx.fillStyle = P.labelBg;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, 4);
+        else ctx.rect(box.x, box.y, box.w, box.h);
+        ctx.fill();
+        ctx.fillStyle = it.color;
+        ctx.fillText(it.txt, lx, ly);
+      }
       ctx.restore();
+      if (moving){
+        requestRender();
+        /* 兜底：万一 rAF 被节流，用定时器把最后几像素走完，保证停在最终位置 */
+        if (!labelTimer){
+          labelTimer = setTimeout(function(){ labelTimer = 0; render(); }, 90);
+        }
+      } else if (labelTimer){
+        clearTimeout(labelTimer); labelTimer = 0;
+      }
     }
 
     var marks = [];
@@ -1471,7 +1753,7 @@
       ctx.restore();
 
       dot(vx, vy, 5.5, P.vertex, P.vertexGlow);
-      if (showTxt) marks.push({ px: vx, py: vy, txt: '(' + r3(v.h) + ', ' + r3(v.k) + ')', color: P.vertexTxt, up: false, pri: 2 });
+      if (showTxt) marks.push({ id: 'v', px: vx, py: vy, txt: '(' + r3(v.h) + ', ' + r3(v.k) + ')', color: P.vertexTxt, up: false, pri: 2 });
     }
 
     /* 与 x 轴交点（重根只画一个） */
@@ -1485,7 +1767,10 @@
         /* 顶点恰在 x 轴上（重根）时，该点已由顶点标注，不再重复画 */
         if (Math.abs(px - vx) < 5 && Math.abs(py - vy) < 5) continue;
         dot(px, py, 4, P.root, null);
-        if (showTxt) marks.push({ px: px, py: py, txt: '(' + rr[i] + ', 0)', color: P.rootTxt, up: true, pri: 1 });
+        if (showTxt) marks.push({
+          id: 'x' + i, px: px, py: py, txt: '(' + rr[i] + ', 0)', color: P.rootTxt,
+          up: true, pri: 1, side: rr.length > 1 ? (i === 0 ? 'left' : 'right') : null
+        });
       }
     }
 
@@ -1494,7 +1779,7 @@
       px = X(0); py = Y(S.c);
       if (px > -10 && px < W + 10 && py > -10 && py < H + 10){
         dot(px, py, 4, P.yint, null);
-        if (showTxt) marks.push({ px: px, py: py, txt: '(0, ' + r3(S.c) + ')', color: P.yintTxt, up: false, pri: 3 });
+        if (showTxt) marks.push({ id: 'y', px: px, py: py, txt: '(0, ' + r3(S.c) + ')', color: P.yintTxt, up: false, pri: 3, mid: true, side: 'right' });
       }
     }
 
@@ -1610,6 +1895,7 @@
   function setForm(i){
     if (i === form) return;
     form = i;
+    for (var fk in exprHtml) delete exprHtml[fk];
     Array.prototype.forEach.call(segEl.querySelectorAll('button'), function(b, idx){
       b.classList.toggle('on', idx === i);
     });
@@ -1672,6 +1958,26 @@
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
