@@ -32,6 +32,8 @@
     --btn-fg:#aac5dd; --btn-bg:rgba(18,28,40,.78); --btn-line:rgba(120,160,200,.22); --btn-hover:#dcb06a;
     --symx:#ffb84d; --symy:#7ee787; --symo:#c792ea;
     --shadow:rgba(0,0,0,.55);
+    --glass:rgba(13,20,29,.94); --glass-line:rgba(130,175,225,.18);
+    --kb-bg:rgba(17,25,35,.96); --kb-key:#1c2735; --kb-line:rgba(130,175,225,.20);
   }
   /* 亮色（默认回退） */
   [data-theme="light"]{
@@ -60,6 +62,8 @@
     --hint-fg:#9aa8b5;
     --btn-fg:#4a6b87; --btn-bg:rgba(255,255,255,.85); --btn-line:rgba(30,60,100,.16); --btn-hover:#b87400;
     --symx:#e58400; --symy:#189d5c; --symo:#7b52c9;
+    --glass:rgba(255,255,255,.95); --glass-line:rgba(30,60,100,.14);
+    --kb-bg:rgba(255,255,255,.97); --kb-key:#f2f6fb; --kb-line:rgba(30,60,100,.14);
     --shadow:rgba(30,60,100,.14);
   }
   *{box-sizing:border-box;}
@@ -83,20 +87,21 @@
     padding-bottom:calc(12px + env(safe-area-inset-bottom));
   }
 
-  /* 竖屏：图像在上，参数在下 */
+  /* 竖屏：图像在上，参数在下（panel 只做分组，不参与布局） */
   @media (orientation:portrait){
+    .panel{display:contents;}
     .app{
       grid-template-columns:minmax(0,1fr);
       grid-template-rows:auto minmax(0,1fr) auto auto auto;
       grid-template-areas:"expr" "chart" "seg" "opts" "params";
     }
   }
-  /* 横屏：参数在左，图像在右 */
+  /* 横屏：图像铺满全屏，控件全部变成浮窗（左上解析式/形式/对称，底部参数） */
   @media (orientation:landscape){
     .app{
-      grid-template-columns:minmax(280px,33%) minmax(0,1fr);
-      grid-template-rows:auto auto auto minmax(0,1fr);
-      grid-template-areas:"expr chart" "seg chart" "opts chart" "params chart";
+      display:block;
+      position:relative;
+      padding:0;
     }
   }
 
@@ -118,6 +123,7 @@
   .tag{
     flex:none;
     margin-top:3px;
+    margin-left:0;
     font-size:11px;letter-spacing:.12em;
     color:var(--tag-fg);
     padding:3px 8px;border-radius:7px;
@@ -136,17 +142,18 @@
   .eq i{font-style:italic;}
   .eqmain{display:block;}
   .eqsym{
-    display:flex;align-items:center;gap:6px;
+    display:flex;flex-wrap:wrap;align-items:baseline;
+    column-gap:6px;row-gap:1px;
     font-size:.64em;line-height:1.35;
     color:var(--dim);
     min-width:0;
   }
-  .eqdot{flex:none;width:7px;height:7px;border-radius:50%;}
+  .eqdot{flex:none;width:7px;height:7px;border-radius:50%;align-self:center;}
   .eqsym[data-k="x"] .eqdot{background:var(--symx);}
   .eqsym[data-k="y"] .eqdot{background:var(--symy);}
   .eqsym[data-k="o"] .eqdot{background:var(--symo);}
   .eqtag{flex:none;}
-  .eqbody{color:var(--text);}
+  .eqbody{color:var(--text);white-space:nowrap;}
 
   /* ---------- 图像 ---------- */
   .chart{
@@ -161,14 +168,13 @@
   .chart.grabbing{cursor:grabbing;}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
   .reset{
-    position:absolute;right:10px;top:10px;z-index:3;
+    position:absolute;right:10px;bottom:10px;top:auto;z-index:3;
     border:0;border-radius:9px;
     padding:6px 11px;
     font-family:inherit;font-size:12px;letter-spacing:.04em;
     color:var(--btn-fg);
     background:var(--btn-bg);
     box-shadow:inset 0 0 0 1px var(--btn-line);
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
     cursor:pointer;opacity:.75;
     transition:opacity .2s,color .2s;
   }
@@ -251,13 +257,19 @@
   }
   .prow{
     flex:none;
-    padding:10px 14px 4px;
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    padding:8px 14px;
     border-radius:13px;
     background:linear-gradient(180deg,var(--card1),var(--card2));
     box-shadow:inset 0 0 0 1px var(--line);
   }
   .prow.dis{opacity:.5;}
-  .phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:1px;}
+  /* 参数名、滑轨、数值压在同一行，省纵向空间 */
+  .phead{display:contents;}
+  .prow .sym{order:1;flex:none;}
+  .prow input[type=range]{order:2;flex:1 1 60px;width:auto;margin:0;min-width:80px;}
+  .prow .pval{order:3;flex:none;}
+  .prow .pnote{order:4;flex:1 1 100%;}
   .sym{
     font-family:"Cambria Math","Latin Modern Math",Georgia,serif;
     font-style:italic;font-size:16px;color:var(--sym-fg);
@@ -309,9 +321,10 @@
   }
   input[type=range]:focus{outline:none;}
 
-  /* ---------- 深浅色切换 ---------- */
+  /* ---------- 深浅色切换（竖屏在解析式卡片里，横屏在页面右上角） ---------- */
   .themebtn{
-    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    z-index:2;
     flex:none;
     width:34px;height:34px;padding:0;border:0;border-radius:9px;
     display:flex;align-items:center;justify-content:center;
@@ -321,11 +334,137 @@
     cursor:pointer;transition:color .2s,background .2s;
   }
   .themebtn:hover{color:var(--btn-hover);}
+  .themebtn svg{display:block;fill:currentColor;stroke:none;}
 
+  /* ---------- 横屏：画面全屏 + 控件浮窗 ---------- */
   @media (orientation:landscape){
-    .expr{flex-direction:column;align-items:flex-start;gap:8px;}
-    .params{gap:6px;}
-    .prow{padding:8px 12px 3px;}
+    .chart{
+      position:absolute;inset:0;
+      border-radius:0;
+    }
+    /* 左上角浮窗：解析式 / 形式切换 / 对称勾选 */
+    .panel{
+      position:absolute;
+      left:calc(14px + env(safe-area-inset-left));
+      top:calc(14px + env(safe-area-inset-top));
+      z-index:6;
+      display:flex;flex-direction:column;gap:8px;
+      width:min(320px,44vw);
+      max-height:calc(100% - 112px);
+      overflow-y:auto;
+      scrollbar-width:thin;
+    }
+    .expr{
+      flex-direction:column;align-items:flex-start;gap:6px;
+      background:var(--glass);
+      box-shadow:inset 0 0 0 1px var(--glass-line), 0 16px 34px -24px var(--shadow);
+    }
+    .themebtn{position:fixed;top:14px;right:calc(14px + env(safe-area-inset-right));transform:none;}
+    .reset{right:14px;bottom:84px;}
+    .tag{margin-top:2px;}
+    .seg, .opts{
+      background:var(--glass);
+      box-shadow:inset 0 0 0 1px var(--glass-line);
+    }
+    /* 底部浮窗：三个参数滑块横排 */
+    .params{
+      position:absolute;
+      left:calc(14px + env(safe-area-inset-left));
+      right:calc(14px + env(safe-area-inset-right));
+      bottom:calc(14px + env(safe-area-inset-bottom));
+      z-index:6;
+      flex-direction:row;align-items:stretch;
+      gap:8px;padding:8px;
+      border-radius:16px;
+      overflow:visible;
+      background:var(--glass);
+      box-shadow:inset 0 0 0 1px var(--glass-line), 0 18px 40px -26px var(--shadow);
+    }
+    /* 底部浮窗里三个滑块并排 */
+    .params .prow{flex:1 1 0;min-width:0;padding:6px 12px;}
+    .params .hint{display:none;}
+  }
+  /* 横屏窄屏：控制字号与间距，保证浮窗内容不被挤 */
+  @media (orientation:landscape) and (max-width:1100px){
+    .expr{padding:10px 14px;gap:6px;}
+    .eq{font-size:clamp(16px,3.4vmin,20px);padding-right:0;}
+    .themebtn{position:fixed;top:10px;right:10px;width:30px;height:30px;}
+    .seg button{font-size:13px;letter-spacing:.03em;}
+    .opts{gap:5px;padding:6px 6px;}
+    .chip{font-size:11.5px;padding:7px 2px;gap:4px;}
+    .chip .dot{width:7px;height:7px;}
+  }
+  /* ---------- 数值可编辑 / 分数排版 / 网页键盘 ---------- */
+  .pval{cursor:text;}
+  .pval.math{
+    font-size:14px;
+    font-family:"Cambria Math","Latin Modern Math",Georgia,serif;
+    font-variant-numeric:normal;
+  }
+  .pval.editing{
+    user-select:text;-webkit-user-select:text;
+    outline:2px solid var(--accent);outline-offset:1px;
+    background:var(--val-bg);border-radius:7px;
+    white-space:nowrap;
+  }
+  /* 分数：分子在横线上、分母在下，嵌套一层就自动缩小 → 繁分数 */
+  .mf-frac{
+    display:inline-block;vertical-align:middle;text-align:center;
+    margin:0 .18em;font-size:.82em;line-height:1.08;
+  }
+  .mf-frac>.mf-num,.mf-frac>.mf-den{
+    display:block;padding:0 .22em;min-width:.95em;white-space:nowrap;
+  }
+  .mf-frac>.mf-den{border-top:1.5px solid currentColor;padding-top:.1em;}
+  .mf-frac>.mf-num.mf-empty,.mf-frac>.mf-den.mf-empty{
+    background:rgba(130,170,210,.28);border-radius:3px;min-height:1.05em;
+  }
+
+  /* 键盘按钮（竖屏贴图像左边缘，横屏贴底部参数条上方） */
+  .kbdbtn{
+    position:absolute;left:10px;top:10px;
+    z-index:4;
+    width:34px;height:34px;padding:0;border:0;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;line-height:1;
+    color:var(--btn-fg);background:var(--btn-bg);
+    box-shadow:inset 0 0 0 1px var(--btn-line);
+    cursor:pointer;transition:color .2s,box-shadow .2s;
+  }
+  .kbdbtn.on{color:var(--btn-hover);box-shadow:inset 0 0 0 1px var(--accent);}
+
+  /* 网页内键盘：只放数字与算符，仿 GeoGebra 的数学输入条 */
+  .kbd{
+    position:fixed;z-index:30;left:50%;transform:translateX(-50%);
+    bottom:10px;
+    width:min(430px,calc(100% - 16px));
+    padding:8px;border-radius:14px;
+    background:var(--kb-bg);
+    box-shadow:0 20px 50px -18px var(--shadow), inset 0 0 0 1px var(--glass-line);
+    display:none;grid-template-columns:repeat(6,1fr);gap:6px;
+    touch-action:manipulation;
+  }
+  .kbd.on{display:grid;}
+  .kbd button{
+    border:0;border-radius:9px;padding:9px 0;
+    font-family:inherit;font-size:15px;line-height:1;
+    color:var(--text);background:var(--kb-key);
+    box-shadow:inset 0 0 0 1px var(--kb-line);
+    cursor:pointer;user-select:none;-webkit-user-select:none;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .kbd button:active{transform:translateY(1px);}
+  .kbd button.fn{color:var(--val-fg);}
+  .kbd button.ok{background:var(--accent);color:#fff;box-shadow:none;font-weight:600;}
+  .kbd .fracKey{
+    display:inline-flex;flex-direction:column;align-items:center;
+    font-size:.86em;line-height:1.02;color:var(--val-fg);
+  }
+  .kbd .fracKey i{font-style:normal;padding:0 5px;}
+  .kbd .fracKey i:last-child{border-top:1px solid currentColor;padding-top:1px;}
+  @media (orientation:landscape){
+    .kbdbtn{position:fixed;left:14px;bottom:84px;top:auto;transform:none;}
+    .kbd{bottom:82px;}
   }
 </style>
 <script>
@@ -348,15 +487,11 @@
 </head>
 <body>
 <div class="app">
+  <div class="panel" id="panel">
   <div class="expr card">
     <span class="tag">解析式</span>
     <span class="eq" id="eq"></span>
-    <button class="themebtn" id="themeBtn" type="button" title="切换深色 / 浅色"><span id="themeIcon">☾</span></button>
-  </div>
-
-  <div class="chart card" id="chart">
-    <canvas id="cv"></canvas>
-    <button class="reset" id="resetBtn" type="button">复位</button>
+    <button class="themebtn" id="themeBtn" type="button" title="切换深色 / 浅色"><span id="themeIcon"></span></button>
   </div>
 
   <div class="seg" id="seg">
@@ -371,8 +506,58 @@
     <button class="chip" type="button" data-k="y" aria-pressed="false"><span class="dot"></span>关于 <i>y</i> 轴</button>
     <button class="chip" type="button" data-k="o" aria-pressed="false"><span class="dot"></span>关于原点</button>
   </div>
+  </div>
+
+  <div class="chart card" id="chart">
+    <canvas id="cv"></canvas>
+    <button class="reset" id="resetBtn" type="button">复位</button>
+    <button class="kbdbtn" id="kbdbtn" type="button" title="网页键盘" aria-label="网页键盘">
+      <svg width="19" height="15" viewBox="0 0 19 15" aria-hidden="true">
+        <rect x="0.8" y="0.8" width="17.4" height="13.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".9"/>
+        <rect x="3" y="3.4" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="6.3" y="3.4" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="9.6" y="3.4" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="12.9" y="3.4" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="3" y="6.5" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="6.3" y="6.5" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="9.6" y="6.5" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="12.9" y="6.5" width="2.1" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+        <rect x="5.6" y="9.6" width="7.8" height="1.7" rx=".5" fill="currentColor" opacity=".75"/>
+      </svg>
+    </button>
+  </div>
 
   <div class="params" id="params"></div>
+</div>
+
+<div class="kbd" id="kbd" aria-hidden="true">
+  <button type="button" data-act="t" data-v="7">7</button>
+  <button type="button" data-act="t" data-v="8">8</button>
+  <button type="button" data-act="t" data-v="9">9</button>
+  <button type="button" class="fn" data-act="del" style="font-size:12px;letter-spacing:.04em">DEL</button>
+  <button type="button" class="fn" data-act="t" data-v="(">(</button>
+  <button type="button" class="fn" data-act="t" data-v=")">)</button>
+
+  <button type="button" data-act="t" data-v="4">4</button>
+  <button type="button" data-act="t" data-v="5">5</button>
+  <button type="button" data-act="t" data-v="6">6</button>
+  <button type="button" class="fn" data-act="frac"><span class="fracKey"><i>□</i><i>□</i></span></button>
+  <button type="button" class="fn" data-act="t" data-v="×">×</button>
+  <button type="button" class="fn" data-act="t" data-v="÷">÷</button>
+
+  <button type="button" data-act="t" data-v="1">1</button>
+  <button type="button" data-act="t" data-v="2">2</button>
+  <button type="button" data-act="t" data-v="3">3</button>
+  <button type="button" class="fn" data-act="t" data-v="^">^</button>
+  <button type="button" class="fn" data-act="t" data-v="²">²</button>
+  <button type="button" class="fn" data-act="t" data-v="³">³</button>
+
+  <button type="button" class="fn" data-act="clear">C</button>
+  <button type="button" data-act="t" data-v=".">.</button>
+  <button type="button" data-act="t" data-v="0">0</button>
+  <button type="button" class="fn" data-act="t" data-v="-">−</button>
+  <button type="button" class="fn" data-act="t" data-v="+">+</button>
+  <button type="button" class="ok" data-act="ok">✓</button>
 </div>
 
 <script>
@@ -430,12 +615,17 @@
   function applyTheme(t, save){
     document.documentElement.setAttribute('data-theme', t);
     var icon = document.getElementById('themeIcon');
-    if (icon) icon.textContent = (t === 'light' ? '☀' : '☾');
+    /* 图标用 Material Icons Round：深色时显示太阳（sun），浅色时显示月亮（moon） */
+    if (icon) icon.innerHTML = (t === 'light' ? ICO_MOON : ICO_SUN);
     if (save){
       try { localStorage.setItem('quad-theme', t); } catch (e) {}
     }
     requestRender();
   }
+
+  /* Material Icons Round 里的 light_mode / dark_mode（和 atb 站点用的一致） */
+  var ICO_SUN = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>';
+  var ICO_MOON = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M11.01 3.05C6.51 3.54 3 7.36 3 12a9 9 0 0 0 9 9c4.63 0 8.45-3.5 8.95-8 .09-.79-.78-1.42-1.54-.95A5.403 5.403 0 0 1 11.1 7.5c0-1.06.31-2.06.84-2.89.45-.67-.04-1.63-.93-1.56z"/></svg>';
 
   /* ================= 数学 ================= */
   var r3 = function(v){
@@ -574,12 +764,18 @@
     for (var j = 0; j < rows.length; j++){
       var r = rows[j], d = map[r.key];
       if (!d) continue;
-      r.val.textContent = String(r3(d.value));
+      if (editing && editing.key === r.key) continue;   /* 正在编辑的那一格不动，别打乱光标 */
+      paintVal(r, d.value);
       if (r.key !== activeKey && parseFloat(r.inp.value) !== r3(d.value)){
         r.inp.value = d.value;
         fillStyle(r.inp);
       }
     }
+  }
+  /* 数值显示：存着算式（如 3/4、1/2+1/3）就按数学排版画，否则显示小数 */
+  function paintVal(r, v){
+    if (r.html){ r.val.innerHTML = r.html; r.val.classList.add('math'); }
+    else { r.val.textContent = String(r3(v)); r.val.classList.remove('math'); }
   }
   function fillStyle(inp){
     var mn = parseFloat(inp.min), mx = parseFloat(inp.max), v = parseFloat(inp.value);
@@ -614,36 +810,68 @@
       head.appendChild(sym); head.appendChild(val);
       row.appendChild(head);
 
-      if (!d.disabled){
-        var inp = document.createElement('input');
-        inp.type = 'range';
-        var mn = d.min, mx = d.max;
-        if (d.value < mn) mn = Math.floor((d.value - d.step) / d.step) * d.step;
-        if (d.value > mx) mx = Math.ceil((d.value + d.step) / d.step) * d.step;
-        inp.min = mn; inp.max = mx; inp.step = d.step; inp.value = d.value;
-        fillStyle(inp);
+      var rec = { key:d.key, inp:null, val:val, html:null };
 
-        inp.addEventListener('input', function(){
-          var v = parseFloat(inp.value);
-          activeKey = d.key;
-          var eff = applyParam(d.key, v);
-          if (eff !== v) inp.value = eff;
-          fillStyle(inp);
-          val.textContent = String(r3(eff));
-          refreshRowValues();          /* 其余参数随真实状态同步，避免显示与图像不一致 */
-          activeKey = null;
-          updateEq();
-          requestRender();
-        });
-        row.appendChild(inp);
-        rows.push({ key:d.key, inp:inp, val:val });
+      if (d.disabled){
+        paramsEl.appendChild(row);
+        return;
       }
+
+      /* 点数字就能改：变成可编辑的数学格子 */
+      val.addEventListener('click', function(){ beginEdit(rec); });
+      val.addEventListener('beforeinput', function(e){
+        if (e.inputType === 'insertFromPaste'){ e.preventDefault(); }
+      });
+      val.addEventListener('input', function(){
+        if (!editing || editing.row !== rec) return;
+        afterEditInput(val);
+      });
+      val.addEventListener('keydown', function(e){
+        if (!editing || editing.row !== rec) return;
+        if (e.key === 'Enter' || e.key === '='){
+          e.preventDefault(); finishEdit(true); return;
+        }
+        if (e.key === 'Escape'){ e.preventDefault(); finishEdit(false); return; }
+        if (e.key === '/'){
+          e.preventDefault(); insertFracAtCaret(val); afterEditInput(val); return;
+        }
+        if (e.key.length === 1 && !OKCHAR.test(e.key)){ e.preventDefault(); }
+      });
+      val.addEventListener('blur', function(){
+        if (editing && editing.row === rec) finishEdit(true);
+      });
+
+      var inp = document.createElement('input');
+      inp.type = 'range';
+      var mn = d.min, mx = d.max;
+      if (d.value < mn) mn = Math.floor((d.value - d.step) / d.step) * d.step;
+      if (d.value > mx) mx = Math.ceil((d.value + d.step) / d.step) * d.step;
+      inp.min = mn; inp.max = mx; inp.step = d.step; inp.value = d.value;
+      fillStyle(inp);
+
+      inp.addEventListener('input', function(){
+        var v = parseFloat(inp.value);
+        activeKey = d.key;
+        var eff = applyParam(d.key, v);
+        if (eff !== v) inp.value = eff;
+        fillStyle(inp);
+        rec.html = null;                     /* 拖滑块后回到小数显示 */
+        val.classList.remove('math');
+        val.textContent = String(r3(eff));
+        refreshRowValues();                  /* 其余参数随真实状态同步，避免显示与图像不一致 */
+        activeKey = null;
+        updateEq();
+        requestRender();
+      });
+      row.appendChild(inp);
+      rec.inp = inp;
+      rows.push(rec);
       paramsEl.appendChild(row);
     });
 
     var hint = document.createElement('div');
     hint.className = 'hint';
-    hint.textContent = '拖动滑块调整参数';
+    hint.textContent = '拖动滑块调整参数 · 点数字可输入算式';
     paramsEl.appendChild(hint);
   }
 
@@ -683,22 +911,330 @@
     return val;
   }
 
+  /* ================= 数值编辑：算式 / 分数 / 繁分数 =================
+     数值格本身就是模型：分子、分母是两层可编辑的内联块，
+     一层套一层就是繁分数。evalMath 负责把格子里的算式算出结果。 */
+  var editing = null;          /* { key, row, htmlBefore, mathBefore } */
+  var kbEl = null, kbBtn = null;
+
+  /* 允许输入的字符：数字、小数点、四则算符、乘方、括号（不许字母、汉字） */
+  var OKCHAR = /[0-9.+\-*/^²³×÷()\s\u200b−﹣－]/;
+  function normMath(s){
+    return String(s).replace(/\u200b/g, '')
+      .replace(/×/g, '*').replace(/÷/g, '/')
+      .replace(/[−﹣－]/g, '-').replace(/²/g, '^2').replace(/³/g, '^3');
+  }
+  function evalMath(src){
+    var s = normMath(src).replace(/\s+/g, '');
+    if (!s) return NaN;
+    var p = 0, len = s.length;
+    function peek(){ return s.charAt(p); }
+    function expr(){
+      var v = term();
+      while (peek() === '+' || peek() === '-'){
+        var op = s.charAt(p++), r = term();
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    }
+    function term(){
+      var v = power();
+      while (peek() === '*' || peek() === '/'){
+        var op = s.charAt(p++), r = power();
+        v = op === '*' ? v * r : v / r;
+      }
+      return v;
+    }
+    function power(){
+      var b = unary();
+      if (peek() === '^'){ p++; return Math.pow(b, power()); }
+      return b;
+    }
+    function unary(){
+      if (peek() === '-'){ p++; return -unary(); }
+      if (peek() === '+'){ p++; return unary(); }
+      return atom();
+    }
+    function atom(){
+      if (peek() === '('){
+        p++;
+        var v = expr();
+        if (peek() === ')') p++;
+        return v;
+      }
+      var st = p;
+      while (p < len && /[0-9.]/.test(s.charAt(p))) p++;
+      if (st === p) throw new Error('bad');
+      var v = parseFloat(s.slice(st, p));
+      if (!isFinite(v)) throw new Error('bad');
+      return v;
+    }
+    try {
+      var v = expr();
+      if (p !== len || !isFinite(v)) return NaN;
+      return v;
+    } catch (e){ return NaN; }
+  }
+
+  /* 把格子读成算式字符串，供求值用 */
+  function mathSerialize(el){
+    var out = '', kids = el.childNodes;
+    for (var i = 0; i < kids.length; i++){
+      var n = kids[i];
+      if (n.nodeType === 3){ out += n.nodeValue; continue; }
+      if (n.nodeType !== 1) continue;
+      var cls = n.className || '';
+      if ((' ' + cls + ' ').indexOf(' mf-frac ') >= 0){
+        var a = n.querySelector('.mf-num'), b = n.querySelector('.mf-den');
+        out += '(' + (a ? mathSerialize(a) : '') + ')/(' + (b ? mathSerialize(b) : '') + ')';
+      } else if (n.tagName === 'BR'){
+        continue;
+      } else if (n.tagName === 'SUP'){
+        out += '^(' + mathSerialize(n) + ')';
+      } else {
+        out += mathSerialize(n);
+      }
+    }
+    return out;
+  }
+
+  function makeFrac(){
+    var f = document.createElement('span'); f.className = 'mf-frac';
+    var a = document.createElement('span'); a.className = 'mf-num';
+    var b = document.createElement('span'); b.className = 'mf-den';
+    f.appendChild(a); f.appendChild(b);
+    return f;
+  }
+  function placeCaretEnd(el){
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+  function insertTextAtCaret(s){
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    r.deleteContents();
+    var t = document.createTextNode(s);
+    r.insertNode(t);
+    r.setStart(t, t.length); r.collapse(true);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+  /* 插入一个新的分数模板；若光标左边刚好是一串数字，把它放进分子（像 GeoGebra 那样） */
+  function insertFracAtCaret(field){
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    if (!field.contains(r.startContainer)) return;
+
+    var node = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
+    var inNum = (node && node.closest) ? node.closest('.mf-num') : null;
+    if (inNum){
+      var den = inNum.parentNode.querySelector('.mf-den');
+      if (den && den.textContent.replace(/\u200b/g, '').trim() === ''){ placeCaretEnd(den); return; }
+    }
+
+    var absorb = '';
+    if (r.startContainer.nodeType === 3){
+      var txt = r.startContainer.nodeValue, off = r.startOffset;
+      var m = txt.slice(0, off).match(/[0-9.]+$/);
+      if (m){
+        absorb = m[0];
+        var cut = off - absorb.length;
+        r.startContainer.nodeValue = txt.slice(0, cut) + txt.slice(off);
+        r.setStart(r.startContainer, cut);
+        r.collapse(true);
+      }
+    }
+
+    var f = makeFrac();
+    if (absorb) f.querySelector('.mf-num').appendChild(document.createTextNode(absorb));
+    r.insertNode(f);
+    if (absorb) placeCaretEnd(f.querySelector('.mf-den'));
+    else placeCaretEnd(f.querySelector('.mf-num'));
+  }
+
+  /* 空格子画成浅色方块，能看见光标停在哪 */
+  function markEmpty(root){
+    var fr = root.querySelectorAll('.mf-frac');
+    for (var i = 0; i < fr.length; i++){
+      var a = fr[i].querySelector('.mf-num'), b = fr[i].querySelector('.mf-den');
+      if (a) a.classList.toggle('mf-empty', a.textContent.replace(/\u200b/g, '').trim() === '');
+      if (b) b.classList.toggle('mf-empty', b.textContent.replace(/\u200b/g, '').trim() === '');
+    }
+  }
+  /* 输入法可能塞进字母汉字，按字符过滤掉 */
+  function sanitize(node){
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++){
+      var n = kids[i];
+      if (n.nodeType === 3){
+        var s = n.nodeValue, out = '';
+        for (var j = 0; j < s.length; j++){ if (OKCHAR.test(s.charAt(j))) out += s.charAt(j); }
+        if (out !== s) n.nodeValue = out;
+      } else if (n.nodeType === 1 && n.tagName !== 'SUP'){
+        sanitize(n);
+      }
+    }
+  }
+  function afterEditInput(field){
+    sanitize(field);
+    markEmpty(field);
+    paintLive();
+  }
+
+  function recDef(rec){
+    var defs = paramDefs();
+    for (var i = 0; i < defs.length; i++){ if (defs[i].key === rec.key) return defs[i]; }
+    return null;
+  }
+  function clampToRec(rec, v){
+    var d = recDef(rec);
+    if (!d) return v;
+    if (v < d.min) v = d.min;
+    if (v > d.max) v = d.max;
+    return v;
+  }
+
+  /* 边输入边预览：算式能算出来就立刻改图像与解析式 */
+  function paintLive(){
+    if (!editing) return;
+    var rec = editing.row;
+    var v = evalMath(mathSerialize(rec.val));
+    if (!isFinite(v)) return;
+    v = clampToRec(rec, v);
+    var eff = applyParam(rec.key, v);
+    if (isFinite(eff)) v = eff;
+    activeKey = rec.key;
+    if (parseFloat(rec.inp.value) !== v) rec.inp.value = v;
+    fillStyle(rec.inp);
+    refreshRowValues();
+    activeKey = null;
+    updateEq();
+    requestRender();
+  }
+
+  function beginEdit(rec){
+    if (!rec || !rec.val) return;
+    if (editing && editing.row === rec) return;
+    finishEdit(true);
+    editing = { key: rec.key, row: rec, htmlBefore: rec.val.innerHTML, mathBefore: rec.html };
+    rec.val.classList.add('editing');
+    rec.val.contentEditable = 'true';
+    rec.val.setAttribute('inputmode', 'none');   /* 手机上别弹出系统键盘，用网页键盘 */
+    try { rec.val.focus({ preventScroll: true }); } catch (e){ rec.val.focus(); }
+    placeCaretEnd(rec.val);
+    markEmpty(rec.val);
+    showKbd(true);
+  }
+
+  function finishEdit(commit){
+    if (!editing) return;
+    var rec = editing.row, saved = editing;
+    editing = null;
+    try { rec.val.contentEditable = 'false'; } catch (e){}
+    rec.val.removeAttribute('inputmode');
+    rec.val.classList.remove('editing');
+
+    if (commit){
+      sanitize(rec.val);
+      markEmpty(rec.val);
+      var v = evalMath(mathSerialize(rec.val));
+      if (isFinite(v)){
+        v = clampToRec(rec, v);
+        var eff = applyParam(rec.key, v);
+        if (isFinite(eff)) v = eff;
+        rec.html = rec.val.innerHTML;              /* 保留算式排版（分数、繁分数） */
+        rec.val.classList.add('math');
+        activeKey = rec.key;
+        if (parseFloat(rec.inp.value) !== v) rec.inp.value = v;
+        fillStyle(rec.inp);
+        refreshRowValues();
+        activeKey = null;
+        updateEq();
+        requestRender();
+        showKbd(false);
+        return;
+      }
+    }
+
+    /* 算不出结果（或按 Esc）：还原成刚点进来的样子 */
+    rec.val.innerHTML = saved.htmlBefore;
+    rec.html = saved.mathBefore;
+    rec.val.classList.toggle('math', !!rec.html);
+    showKbd(false);
+  }
+
+  /* ---------- 网页内键盘 ---------- */
+  function showKbd(on){
+    if (!kbEl) return;
+    if (on){
+      /* 键盘浮在参数条正上方，别盖住正在编辑的那个数值 */
+      var top = paramsEl.getBoundingClientRect().top;
+      var gap = Math.round(window.innerHeight - top) + 8;
+      kbEl.style.bottom = Math.max(8, gap) + 'px';
+    }
+    kbEl.classList.toggle('on', !!on);
+    if (kbBtn) kbBtn.classList.toggle('on', !!on);
+    if (kbEl.setAttribute) kbEl.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  function initKbd(){
+    kbEl = document.getElementById('kbd');
+    kbBtn = document.getElementById('kbdbtn');
+    if (!kbBtn || !kbEl) return;
+    kbBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); });
+    kbBtn.addEventListener('click', function(){ showKbd(!kbEl.classList.contains('on')); });
+
+    kbEl.addEventListener('pointerdown', function(e){
+      e.preventDefault();                 /* 保住数值格里的焦点与光标 */
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      if (act === 'ok'){ finishEdit(true); return; }
+      if (!editing) return;
+      var field = editing.row.val;
+      if (act === 't'){
+        insertTextAtCaret(b.getAttribute('data-v') || '');
+      } else if (act === 'frac'){
+        insertFracAtCaret(field);
+      } else if (act === 'del'){
+        try { document.execCommand('delete'); } catch (err){}
+      } else if (act === 'clear'){
+        field.innerHTML = '';
+        placeCaretEnd(field);
+      }
+      afterEditInput(field);
+    });
+    showKbd(false);
+  }
+
   /* ================= 视图 =================
      坐标轴的位置与大小和参数完全无关，只由用户拖动 / 缩放决定。 */
   var cw = 0, ch = 0, dpr = 1;
   var HOME = { cx: 0, cy: 0, span: 18 };
   var view = { cx: HOME.cx, cy: HOME.cy, span: HOME.span };
   var rafId = 0;
+  var viewInited = false, lastPortrait = null;
+
+  /* 初始视野：竖屏画布又高又窄，横向单位要放大一些，否则曲线在竖向上显得过大 */
+  function homeSpan(){
+    var portrait = false;
+    try { portrait = window.matchMedia('(orientation:portrait)').matches; }
+    catch (e) { portrait = (cw && ch) ? ch > cw : false; }
+    return portrait ? 27 : 28;
+  }
 
   function requestRender(){
     if (rafId) return;
     rafId = requestAnimationFrame(function(){ rafId = 0; render(); });
   }
 
-  /* 复位：函数回到 y = x²，视图回到初始位置 */
+  /* 复位：函数回到 y = x²，视图回到初始位置与初始缩放 */
   function resetAll(){
     S.a = 1; S.b = 0; S.c = 0;
-    view.cx = HOME.cx; view.cy = HOME.cy; view.span = HOME.span;
+    view.cx = HOME.cx; view.cy = HOME.cy; view.span = homeSpan();
     buildParams();
     updateEq();
     requestRender();
@@ -866,28 +1402,63 @@
       ctx.fill();
       ctx.shadowBlur = 0;
     }
-    /* 文字标注：默认在点位右下方，贴边自动翻到左侧 / 上方；up=true 时优先放上方 */
-    function tag(px, py, txt, color, up){
+    /* 文字标注：收集后统一摆放，互相重叠就换方向，实在放不下就不画 */
+    function hits(list, r){
+      for (var q = 0; q < list.length; q++){
+        var o = list[q];
+        if (r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) return true;
+      }
+      return false;
+    }
+    function placeLabels(marks){
       ctx.save();
       ctx.font = '11px ui-monospace, Consolas, monospace';
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      var w = ctx.measureText(txt).width, hh = 13;
-      var tx = px + 9;
-      var ty = up ? py - 8 - hh : py + 8;
-      if (up && ty < 4) ty = py + 8;
-      if (!up && ty + hh > H - 6) ty = Math.max(4, py - 8 - hh);
-      if (tx + w > W - 8) tx = Math.max(6, px - 9 - w);
-      /* 底色垫片，避免与网格 / 刻度数字叠在一起看不清 */
-      ctx.fillStyle = P.labelBg;
-      var bx = tx - 4, by = ty - 2, bw = w + 8, bh = hh + 4;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
-      else ctx.rect(bx, by, bw, bh);
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.fillText(txt, tx, ty);
+      var hh = 13, hhH = hh + 4;
+      var occ = [], k, m, w, tx, ty, box, ok;
+      for (k = 0; k < marks.length; k++){
+        occ.push({ x: marks[k].px - 7, y: marks[k].py - 7, w: 14, h: 14 });
+      }
+      var order = marks.slice().sort(function(a, b){ return a.pri - b.pri; });
+      for (k = 0; k < order.length; k++){
+        m = order[k];
+        w = ctx.measureText(m.txt).width;
+        /* 候选位置：右/左/居中 × 上方 0~2 层、下方 0~2 层，优先用离点最近的一层 */
+        var cols = [9, -9 - w, -Math.round(w / 2)];
+        var rowsUp = [-8 - hh, -8 - hh - hhH, -8 - hh - hhH * 2];
+        var rowsDn = [8, 8 + hhH, 8 + hhH * 2];
+        var offs = [];
+        for (var n = 0; n < 3; n++){
+          var pair = m.up ? [rowsUp[n], rowsDn[n]] : [rowsDn[n], rowsUp[n]];
+          for (var cc = 0; cc < cols.length; cc++){
+            offs.push([cols[cc], pair[0]]);
+            offs.push([cols[cc], pair[1]]);
+          }
+        }
+        ok = false;
+        for (var c = 0; c < offs.length && !ok; c++){
+          tx = m.px + offs[c][0];
+          ty = m.py + offs[c][1];
+          if (tx < 6) continue;
+          if (tx + w > W - 6) continue;
+          if (ty < 4 || ty + hh > H - 4) continue;
+          box = { x: tx - 4, y: ty - 2, w: w + 8, h: hhH };
+          if (hits(occ, box)) continue;
+          occ.push(box);
+          ctx.fillStyle = P.labelBg;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, 4);
+          else ctx.rect(box.x, box.y, box.w, box.h);
+          ctx.fill();
+          ctx.fillStyle = m.color;
+          ctx.fillText(m.txt, tx, ty);
+          ok = true;
+        }
+      }
       ctx.restore();
     }
+
+    var marks = [];
 
     var v = vertexOf();
     var vx = X(v.h), vy = Y(v.k);
@@ -900,7 +1471,7 @@
       ctx.restore();
 
       dot(vx, vy, 5.5, P.vertex, P.vertexGlow);
-      if (showTxt) tag(vx, vy, '(' + r3(v.h) + ', ' + r3(v.k) + ')', P.vertexTxt);
+      if (showTxt) marks.push({ px: vx, py: vy, txt: '(' + r3(v.h) + ', ' + r3(v.k) + ')', color: P.vertexTxt, up: false, pri: 2 });
     }
 
     /* 与 x 轴交点（重根只画一个） */
@@ -914,7 +1485,7 @@
         /* 顶点恰在 x 轴上（重根）时，该点已由顶点标注，不再重复画 */
         if (Math.abs(px - vx) < 5 && Math.abs(py - vy) < 5) continue;
         dot(px, py, 4, P.root, null);
-        if (showTxt) tag(px, py, '(' + rr[i] + ', 0)', P.rootTxt, true);
+        if (showTxt) marks.push({ px: px, py: py, txt: '(' + rr[i] + ', 0)', color: P.rootTxt, up: true, pri: 1 });
       }
     }
 
@@ -923,9 +1494,11 @@
       px = X(0); py = Y(S.c);
       if (px > -10 && px < W + 10 && py > -10 && py < H + 10){
         dot(px, py, 4, P.yint, null);
-        if (showTxt) tag(px, py, '(0, ' + r3(S.c) + ')', P.yintTxt);
+        if (showTxt) marks.push({ px: px, py: py, txt: '(0, ' + r3(S.c) + ')', color: P.yintTxt, up: false, pri: 3 });
       }
     }
+
+    placeLabels(marks);
   }
 
   /* ================= 尺寸 ================= */
@@ -936,7 +1509,19 @@
     cw = r.width; ch = r.height;
     cv.width  = Math.round(cw * dpr);
     cv.height = Math.round(ch * dpr);
-    /* 尺寸变化不重置视图：坐标轴大小只由用户缩放决定 */
+    /* 首次拿到画布尺寸时套用初始缩放；横竖屏切换时也重新套用 */
+    var isP = ch > cw;
+    if (!viewInited){
+      viewInited = true;
+      lastPortrait = isP;
+      view.span = homeSpan();
+      view.cx = HOME.cx; view.cy = HOME.cy;
+    } else if (isP !== lastPortrait){
+      lastPortrait = isP;
+      view.span = homeSpan();
+      view.cx = HOME.cx; view.cy = HOME.cy;
+    }
+    /* 其余尺寸变化不重置视图：坐标轴大小只由用户缩放决定 */
     requestRender();
   }
 
@@ -1076,6 +1661,7 @@
   pillEl.style.transform = 'translateX(' + (form * 100) + '%)';
   updateEq();
   buildParams();
+  initKbd();
   resizeCanvas();
   if (window.ResizeObserver){
     new ResizeObserver(resizeCanvas).observe(chartEl);
@@ -1086,5 +1672,16 @@
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
