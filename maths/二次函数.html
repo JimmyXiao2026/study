@@ -68,6 +68,8 @@
   }
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
+  /* 关掉安卓的字号自动放大，否则同一份页面在不同机型字号不一致 */
+  html{-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%;}
   body{
     background:var(--bg);
     color:var(--text);
@@ -94,8 +96,14 @@
       grid-template-columns:minmax(0,1fr);
       grid-template-rows:auto minmax(0,1fr) auto auto auto;
       grid-template-areas:"expr" "chart" "seg" "opts" "params";
+      gap:8px;
+      padding-left:calc(10px + env(safe-area-inset-left));
+      padding-right:calc(10px + env(safe-area-inset-right));
+      padding-top:calc(10px + env(safe-area-inset-top));
+      padding-bottom:calc(10px + env(safe-area-inset-bottom));
     }
   }
+  /* 竖屏的下边三块压紧、图像占大头：写在样式表末尾，才能盖住上面的基础尺寸 */
   /* 横屏：图像铺满全屏，控件全部变成浮窗（左上解析式/形式/对称，底部参数） */
   @media (orientation:landscape){
     .app{
@@ -131,8 +139,13 @@
     box-shadow:inset 0 0 0 1px var(--tag-line);
   }
   .eq{
-    font-family:"Cambria Math","Latin Modern Math",Georgia,"Times New Roman",serif;
+    /* 只认 Times 系字体：iOS/Windows 是 Times New Roman，安卓/linux 映射到 Nimbus Roman、
+       Liberation Serif，字形与字宽基本一致，换手机不会突然变样 */
+    font-family:"Times New Roman","Nimbus Roman","Liberation Serif","Noto Serif","DejaVu Serif",Georgia,"Songti SC",serif;
     font-size:clamp(17px,4vmin,26px);
+    font-kerning:normal;
+    font-variant-ligatures:none;
+    text-rendering:geometricPrecision;
     line-height:1.35;
     word-break:break-word;
     display:flex;flex-direction:column;
@@ -140,6 +153,12 @@
     min-width:0;
   }
   .eq i{font-style:italic;}
+  /* 上下标统一尺寸，别让不同浏览器把它们撑开行高 */
+  .eq sup,.eq sub{
+    font-size:.6em;line-height:0;position:relative;vertical-align:baseline;
+  }
+  .eq sup{top:-.52em;}
+  .eq sub{bottom:-.26em;}
   .eqmain{display:block;}
   .eqsym{
     display:flex;flex-wrap:wrap;align-items:baseline;
@@ -271,7 +290,7 @@
   .prow .pval{order:3;flex:none;}
   .prow .pnote{order:4;flex:1 1 100%;}
   .sym{
-    font-family:"Cambria Math","Latin Modern Math",Georgia,serif;
+    font-family:"Times New Roman","Nimbus Roman","Liberation Serif","Noto Serif","DejaVu Serif",Georgia,serif;
     font-style:italic;font-size:16px;color:var(--sym-fg);
   }
   .pval{
@@ -430,7 +449,7 @@
   .pval{cursor:text;}
   .pval.math{
     font-size:14px;
-    font-family:"Cambria Math","Latin Modern Math",Georgia,serif;
+    font-family:"Times New Roman","Nimbus Roman","Liberation Serif","Noto Serif","DejaVu Serif",Georgia,serif;
     font-variant-numeric:normal;
   }
   .pval.editing{
@@ -519,6 +538,31 @@
   @media (orientation:landscape){
     .kbdbtn{position:fixed;left:14px;bottom:84px;top:auto;transform:none;}
     .kbd{bottom:82px;}
+  }
+
+  /* ---------- 竖屏：把下方控件压紧，让图像拿回高度 ---------- */
+  @media (orientation:portrait){
+    .expr{padding:9px 54px 9px 12px;gap:8px;align-items:center;}
+    .expr .tag{margin-top:0;}
+    .eq{font-size:clamp(16px,4.4vw,22px);gap:3px;}
+    .seg{height:44px;border-radius:12px;}
+    .seg button{font-size:13px;}
+    .opts{padding:5px 6px;gap:6px;border-radius:12px;}
+    .chip{padding:6px 3px;font-size:12px;gap:4px;}
+    .params{gap:6px;padding:0 0 2px;max-height:34vh;}
+    .prow{padding:5px 12px;border-radius:12px;gap:8px;}
+    .params input[type=range]{height:24px;margin:0;}
+    input[type=range]::-webkit-slider-thumb{width:18px;height:18px;margin-top:-6px;}
+    .pval{font-size:12.5px;padding:2px 8px;min-width:52px;}
+    .hint{font-size:11px;padding:0 0 2px;}
+  }
+  /* 矮屏竖屏：再省一点，保证图像高度 */
+  @media (orientation:portrait) and (max-height:780px){
+    .app{gap:7px;}
+    .hint{display:none;}
+    .seg{height:40px;}
+    .chip{padding:5px 3px;}
+    .prow{padding:4px 12px;}
   }
 </style>
 <script>
@@ -1791,9 +1835,16 @@
     var r = chartEl.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var nw = Math.round(r.width * dpr), nh = Math.round(r.height * dpr);
+    /* 尺寸没变就只重画，不动 canvas 位图：动一次就会清空一帧，看着像闪屏 */
+    if (cw && Math.round(cw * dpr) === nw && Math.round(ch * dpr) === nh){
+      cw = r.width; ch = r.height;
+      render();
+      return;
+    }
     cw = r.width; ch = r.height;
-    cv.width  = Math.round(cw * dpr);
-    cv.height = Math.round(ch * dpr);
+    cv.width  = nw;
+    cv.height = nh;
     /* 首次拿到画布尺寸时套用初始缩放；横竖屏切换时也重新套用 */
     var isP = ch > cw;
     if (!viewInited){
@@ -1807,7 +1858,8 @@
       view.cx = HOME.cx; view.cy = HOME.cy;
     }
     /* 其余尺寸变化不重置视图：坐标轴大小只由用户缩放决定 */
-    requestRender();
+    /* 同步重画，别等下一帧，否则中间会露出一帧空白 */
+    render();
   }
 
   /* ================= 手势：拖动平移 / 滚轮·双指缩放 ================= */
@@ -1958,6 +2010,7 @@
 </script>
 </body>
 </html>
+
 
 
 
