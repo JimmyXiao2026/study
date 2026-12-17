@@ -95,10 +95,11 @@ main | label | color | style
 | `dashes` | a linear equation in `x,y` | `x=2 \| Axis of symmetry` |
 | `shade` | a region spec (see §4) | `under(x^2,-1,2) \| Area \| #2563eb \| hatch` |
 | `shapes` | a shape spec (see §5) | `poly(0,0,5,0,1.5,3.5) \| ABC \| #1e293b` |
+| `traces` | a construction trace (see §6) | `arc2(0,0, 4,0, -8, 68)` |
 
 `dashes` accepts any straight line written as an equation — a vertical line `x=2` (the usual axis of symmetry), a horizontal line `y=1`, a slope form `y=2x-1`, or a general form `2x+3y=6`. Dashed lines use a `7,5` pattern and are clipped to the plot range.
 
-Aliases: `shade` / `shades` / `fill`, `shapes` / `shape` / `figures`.
+Aliases: `shade` / `shades` / `fill`, `shapes` / `shape` / `figures`, `traces` / `trace` / `marks` / `compass`.
 
 ### Text and stroke
 
@@ -176,7 +177,7 @@ Any style accepts an explicit alpha: `solid:0.35`, `hatch:1`, `dots:0.7`. Line-b
 
 ## 5. Shapes — `shapes`
 
-Item syntax is the same: `shape | label | color | style`. Shapes are **stroked** with color `0.85 × lw`; add `solid` (or `fill`) as the style to also get a translucent fill. Labels go to the centroid when it lies inside the plot range.
+Item syntax is the same: `shape | label | color | style`. Shapes are **stroked** with color `0.85 × lw`; add `solid` (or `fill`) as the style to also get a translucent fill. Closed shapes put their label on the centroid; segments, rays and lines put it just off the middle of the visible part.
 
 | Spec | Meaning |
 | --- | --- |
@@ -202,7 +203,57 @@ Geometry mode — turn the axes off and draw with `shapes`:
 
 ---
 
-## 6. Examples
+## 6. Construction traces — `traces`
+
+Compass-and-straightedge work leaves marks: arcs struck from a centre, helper circles, straightened lines. `traces` draws exactly that — thin, grey, **underneath everything else** (below regions, axes, curves and shapes), so a final figure still reads cleanly on top of its construction.
+
+Same item syntax: `trace | label | color | style`. Defaults: colour `#94a3b8`, width `0.5 × lw`, solid. A label is placed at the midpoint of the visible part of the trace.
+
+| Spec | Meaning |
+| --- | --- |
+| `arc(cx, cy, r, a1, a2)` | Arc struck from `(cx,cy)` with radius `r`, from `a1` to `a2` degrees (CCW). |
+| `circle(cx, cy, r)` | Full compass circle. |
+| `circle2(cx, cy, px, py)` | Compass circle: centre `(cx,cy)`, passing through `(px,py)` — the usual "open the compass to this radius". |
+| `arc2(cx, cy, px, py, a1, a2)` | Same radius rule as `circle2`, but only the arc between two angles. |
+| `arc3(x1,y1, x2,y2, x3,y3)` | Arc through three points (the one containing the middle point). Alias `circumarc`. |
+| `seg(x1,y1, x2,y2)` | Segment laid along a ruler. |
+| `ray(x1,y1, x2,y2)` | Ray from the first point through the second, extended to the border. |
+| `line(x1,y1, x2,y2)` | Full line through both points, extended both ways. |
+| `poly(x1,y1, …)` | Closed polyline. |
+| `angle(vx,vy, ax,ay, bx,by [, r])` | Angle arc of radius `r` at vertex `(vx,vy)`. |
+
+Style slot takes one or more comma-separated tokens:
+
+| Token | Effect |
+| --- | --- |
+| `solid` (default) | Continuous. |
+| `dashed` / `dash` | `7,5` dashes. |
+| `dashdot` | `9,4,2,4` dash-dot. |
+| `dotted` / `dot` | `2,4` dots. |
+| `thin` / `thick` | Fix the width to `0.85` / `2.4` px. |
+| `w:1.2` / `lw:1.2` | Explicit stroke width. |
+| `a:0.5` / `alpha:0.5` | Stroke opacity. |
+| `faint` | `0.55` opacity. |
+
+**Example — bisect ∠AOB with compass and straightedge**
+
+```
+?p1=-1.2,-1&p2=6.4,6&w=820&h=720&axis=0&ticks=0
+ &points=0,0%7CO;6,0%7CA;3,5.196%7CB;1.064,0.614%7CP
+ &shapes=seg(0,0, 6,0)%7COA%7C%231e293b
+        ;seg(0,0, 3,5.196)%7COB%7C%231e293b
+        ;ray(0,0, 3,1.732)%7Cbisector%7C%23dc2626
+ &traces=arc2(0,0, 4,0, -8, 68)
+        ;arc(4,0, 3, 150, 192)
+        ;arc(2,3.464, 3, 232, 274)
+ &title=Bisect angle AOB
+```
+
+The three `traces` are the two compass arcs that meet at `P` plus the wide arc that gave their radius; the `ray` in `shapes` is the finished bisector. Because traces sit at the bottom of the stack, the red ray and the labels stay crisp.
+
+---
+
+## 7. Examples
 
 **Parabola with its axis of symmetry and vertex**
 
@@ -248,7 +299,7 @@ Geometry mode — turn the axes off and draw with `shapes`:
 
 ---
 
-## 7. JavaScript API
+## 8. JavaScript API
 
 The page exposes `window.MathPlot`:
 
@@ -276,7 +327,7 @@ Minimal example (own script, same page):
 
 ---
 
-## 8. Embedding the result
+## 9. Embedding the result
 
 **a. iframe — live, always re-rendered from the URL**
 
@@ -318,7 +369,7 @@ msedge --headless=new --hide-scrollbars --window-size=1000,700 \
 
 ---
 
-## 9. Working with an AI agent
+## 10. Working with an AI agent
 
 Open the page without parameters and copy the **prompt block** at the bottom of the studio. The prompt does not repeat the API reference — it just points the agent at this README:
 
@@ -338,11 +389,12 @@ The block is filled in automatically: Chinese when the browser is Chinese, Engli
 
 ---
 
-## 10. Limits
+## 11. Limits
 
 * One figure per request; no server-side state, no storage.
 * Functions must be explicit in `x` (`y = f(x)`). Shaded regions and shapes are supported, but implicit curves (`x^2+y^2=4` as a curve), inequalities and parametric/polar plots are not.
 * No LaTeX typesetting — labels are plain text in a serif font (Unicode symbols such as `²`, `√`, `π`, `½` render fine).
 * No legend box: attach a label to a curve and it is printed at the end of the curve.
 * Dashed lines must be linear equations; the coefficients are read numerically, so anything non-linear is rejected and reported in `errors`.
+* `traces` are decorative: they accept coordinates and angles only, never expressions, and they cannot fill an area — use `shade` for that.
 * Output is capped at 4000 px per side and 40 MP in total.
